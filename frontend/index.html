@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMPC H-8/2 - Attendance & Performance Portal</title>
+    
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- App Container -->
+    <div id="app-container">
+        
+        <!-- ==================== LOGIN CONTAINER ==================== -->
+        <div id="login-container" class="auth-wrapper">
+            <div class="auth-card glassmorphism">
+                <div class="brand-header">
+                    <div class="logo-circle">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <h1>IMPC H-8/2 Portal</h1>
+                    <p>College Attendance & Academic Performance System</p>
+                </div>
+                
+                <!-- Role Selector Tabs -->
+                <div class="role-tabs">
+                    <button class="role-tab active" id="tab-student" onclick="switchLoginRole('student')">
+                        <i class="fa-solid fa-user-graduate"></i> Student
+                    </button>
+                    <button class="role-tab" id="tab-teacher" onclick="switchLoginRole('teacher')">
+                        <i class="fa-solid fa-chalkboard-user"></i> Teacher
+                    </button>
+                    <button class="role-tab" id="tab-admin" onclick="switchLoginRole('admin')">
+                        <i class="fa-solid fa-user-gear"></i> Admin
+                    </button>
+                </div>
+                
+                <!-- Login Form -->
+                <form id="login-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="username"><i class="fa-solid fa-envelope"></i> Email or Username</label>
+                        <input type="text" id="username" placeholder="Enter your credentials" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
+                        <input type="password" id="password" placeholder="••••••••" required>
+                    </div>
+                    
+                    <div class="error-message" id="login-error"></div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">
+                        Sign In <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    </button>
+                </form>
+
+                <!-- Quick Access Credentials Panel -->
+                <div class="quick-credentials">
+                    <div class="quick-header" onclick="toggleQuickAccess()">
+                        <span><i class="fa-solid fa-bolt"></i> Quick Access (Demo Mode)</span>
+                        <i class="fa-solid fa-chevron-down" id="quick-chevron"></i>
+                    </div>
+                    <div class="quick-body" id="quick-body">
+                        <p class="quick-desc">Click any user to log in instantly without password:</p>
+                        <div class="quick-list-section">
+                            <strong>Administrator:</strong>
+                            <div class="quick-buttons">
+                                <button class="quick-btn" onclick="quickLogin('admin', 'admin')">Admin (Root)</button>
+                            </div>
+                        </div>
+                        <div class="quick-list-section">
+                            <strong>Teachers:</strong>
+                            <div class="quick-buttons" id="quick-teachers-list">
+                                <!-- Populated dynamically by JS -->
+                            </div>
+                        </div>
+                        <div class="quick-list-section">
+                            <strong>Students:</strong>
+                            <div class="quick-buttons" id="quick-students-list">
+                                <!-- Populated dynamically by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Custom Credit Footer -->
+            <div class="footer-credits">
+                Developed by M. Shahid Nadeem, Department of Mathematics, IMPC H-8/2
+            </div>
+        </div>
+
+        <!-- ==================== MAIN PORTAL DASHBOARD ==================== -->
+        <div id="portal-container" class="dashboard-wrapper hidden">
+            <!-- Sidebar Navigation -->
+            <aside class="sidebar glassmorphism">
+                <div class="sidebar-header">
+                    <div class="brand">
+                        <i class="fa-solid fa-graduation-cap brand-logo"></i>
+                        <span class="brand-name">IMPC H-8/2 College</span>
+                    </div>
+                    <button class="sidebar-close-btn" onclick="toggleMobileSidebar()">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- User Profile Display -->
+                <div class="user-profile-section">
+                    <div class="profile-avatar" id="user-avatar">
+                        <!-- Initial or Icon -->
+                    </div>
+                    <div class="profile-info">
+                        <h4 id="user-display-name">Loading...</h4>
+                        <span class="badge" id="user-role-badge">Role</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Items -->
+                <nav class="sidebar-menu">
+                    <!-- Student Menu Items -->
+                    <div id="menu-student" class="menu-group hidden">
+                        <button class="menu-item active" onclick="navigate('student-dashboard')">
+                            <i class="fa-solid fa-chart-line"></i> Dashboard
+                        </button>
+                        <button class="menu-item" onclick="navigate('student-attendance')">
+                            <i class="fa-solid fa-calendar-check"></i> Attendance Details
+                        </button>
+                        <button class="menu-item" onclick="navigate('student-grades')">
+                            <i class="fa-solid fa-award"></i> Exam Results
+                        </button>
+                    </div>
+
+                    <!-- Teacher Menu Items -->
+                    <div id="menu-teacher" class="menu-group hidden">
+                        <button class="menu-item active" onclick="navigate('teacher-dashboard')">
+                            <i class="fa-solid fa-chart-pie"></i> Overview
+                        </button>
+                        <button class="menu-item" onclick="navigate('teacher-attendance')">
+                            <i class="fa-solid fa-clipboard-user"></i> Mark Attendance
+                        </button>
+                        <button class="menu-item" onclick="navigate('teacher-grades')">
+                            <i class="fa-solid fa-pen-to-square"></i> Enter Exam Grades
+                        </button>
+                        <button class="menu-item" onclick="navigate('teacher-students')">
+                            <i class="fa-solid fa-users"></i> Class Roster
+                        </button>
+                        <button class="menu-item" onclick="navigate('teacher-disciplinary')">
+                            <i class="fa-solid fa-gavel"></i> Disciplinary Log
+                        </button>
+                        <button class="menu-item" onclick="navigate('reports')">
+                            <i class="fa-solid fa-file-invoice"></i> Academic Reports
+                        </button>
+                    </div>
+
+                    <!-- Admin Menu Items -->
+                    <div id="menu-admin" class="menu-group hidden">
+                        <button class="menu-item active" onclick="navigate('admin-dashboard')">
+                            <i class="fa-solid fa-chart-bar"></i> Overview
+                        </button>
+                        <button class="menu-item" onclick="navigate('admin-teachers')">
+                            <i class="fa-solid fa-chalkboard-user"></i> Manage Teachers
+                        </button>
+                        <button class="menu-item" onclick="navigate('admin-students')">
+                            <i class="fa-solid fa-user-graduate"></i> Manage Students
+                        </button>
+                        <button class="menu-item" onclick="navigate('admin-classes')">
+                            <i class="fa-solid fa-school"></i> Manage Classes
+                        </button>
+                        <button class="menu-item" onclick="navigate('admin-subjects')">
+                            <i class="fa-solid fa-book"></i> Manage Subjects
+                        </button>
+                        <button class="menu-item" onclick="navigate('admin-disciplinary')">
+                            <i class="fa-solid fa-gavel"></i> Disciplinary Actions
+                        </button>
+                        <button class="menu-item" onclick="navigate('reports')">
+                            <i class="fa-solid fa-file-invoice"></i> Academic Reports
+                        </button>
+                    </div>
+                </nav>
+
+                <!-- Sidebar Footer Controls -->
+                <div class="sidebar-footer">
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                        <i class="fa-solid fa-moon" id="theme-icon"></i>
+                        <span id="theme-text">Dark Mode</span>
+                    </button>
+                    <button class="logout-btn" onclick="handleLogout()">
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Dashboard Content Area -->
+            <main class="content-area">
+                <!-- Mobile Header -->
+                <header class="mobile-header">
+                    <button class="menu-toggle-btn" onclick="toggleMobileSidebar()">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="mobile-brand">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                        <span>IMPC H-8/2 Portal</span>
+                    </div>
+                    <div class="theme-toggle-compact" onclick="toggleTheme()">
+                        <i class="fa-solid fa-moon" id="mobile-theme-icon"></i>
+                    </div>
+                </header>
+
+                <!-- Page Content Sections -->
+                <section class="page-container">
+                    
+                    <!-- ==================== STUDENT PAGES ==================== -->
+                    <!-- 1. Student Dashboard (Overview) -->
+                    <div id="page-student-dashboard" class="dashboard-page">
+                        <div class="page-header">
+                            <div>
+                                <h2>Academic Dashboard</h2>
+                                <p>Welcome back, <span class="student-name-greet">Student</span>! Here is your current academic standing.</p>
+                            </div>
+                        </div>
+
+                        <!-- Info Cards Grid -->
+                        <div class="stats-grid">
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon attendance-accent">
+                                    <i class="fa-solid fa-calendar-check"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Overall Attendance</h3>
+                                    <h2 id="student-stat-attendance">0%</h2>
+                                    <p id="student-stat-attendance-status" class="status-indicator">Compulsory threshold (75%)</p>
+                                </div>
+                            </div>
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon performance-accent">
+                                    <i class="fa-solid fa-trophy"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Latest Exam Average</h3>
+                                    <h2 id="student-stat-grade">0%</h2>
+                                    <p id="student-stat-grade-trend"><i class="fa-solid fa-circle-check"></i> Satisfactory academic status</p>
+                                </div>
+                            </div>
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon subject-accent">
+                                    <i class="fa-solid fa-book-open"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Enrollment Status</h3>
+                                    <h2 id="student-stat-status" style="font-size: 1.6rem; font-weight:800; margin-top: 8px;">Active</h2>
+                                    <p id="student-stat-enrollment-notes">Daily tracking active</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Compulsory Attendance Warnings Section -->
+                        <div id="attendance-warning-banner" class="alert-banner warning hidden">
+                            <div class="alert-icon">
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                            </div>
+                            <div class="alert-message">
+                                <strong>Attendance Warning:</strong> Your attendance is below the compulsory 70% threshold. Please contact your subject teacher immediately to avoid being Struck Off.
+                            </div>
+                        </div>
+
+                        <!-- Graphical Insights -->
+                        <div class="charts-row">
+                            <div class="chart-container-wrapper glassmorphism card-lg">
+                                <h3><i class="fa-solid fa-chart-line"></i> Academic Progress Over Time</h3>
+                                <p class="chart-subtitle">Comparing your scores with the class average across examinations</p>
+                                <div class="chart-wrapper">
+                                    <canvas id="studentTrendChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="chart-container-wrapper glassmorphism card-sm">
+                                <h3><i class="fa-solid fa-circle-notch"></i> Subject Attendance Breakdown</h3>
+                                <p class="chart-subtitle">Compulsory 70% threshold (Struck Off at 50%)</p>
+                                <div class="circular-progress-grid" id="student-dashboard-attendance-grid">
+                                    <!-- Populated dynamically via JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Disciplinary Conduct History Row -->
+                        <div class="panel glassmorphism margin-top-lg">
+                            <div class="panel-header">
+                                <h3><i class="fa-solid fa-gavel"></i> Disciplinary & Conduct History</h3>
+                                <span id="student-conduct-badge" class="badge badge-success">Good Conduct</span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Action Type</th>
+                                            <th>Details / Violation Reason</th>
+                                            <th>Issued By</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="student-conduct-table-body">
+                                        <!-- Dynamically filled by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Student Attendance Detail View -->
+                    <div id="page-student-attendance" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Subject Attendance Record</h2>
+                                <p>Review detailed, daily attendance tracking logs for all compulsory courses.</p>
+                            </div>
+                        </div>
+                        
+                        <div class="panel glassmorphism">
+                            <div class="panel-header">
+                                <h3>Subject-Wise Attendance Details</h3>
+                                <div class="attendance-summary-pill">
+                                    Overall: <span id="student-detail-overall-attendance">0%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="subject-attendance-list" id="student-subject-attendance-list">
+                                <!-- Populated dynamically by JS -->
+                            </div>
+                        </div>
+
+                        <div class="panel glassmorphism margin-top-lg">
+                            <div class="panel-header">
+                                <h3>Daily Attendance History</h3>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Subject</th>
+                                            <th>Status</th>
+                                            <th>Lecture Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="student-attendance-log-table">
+                                        <!-- Populated dynamically by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Student Exam Results Detail View -->
+                    <div id="page-student-grades" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Academic Examination Grades</h2>
+                                <p>Review grades, percentiles, and performance history across all tests.</p>
+                            </div>
+                        </div>
+
+                        <div class="panel glassmorphism">
+                            <div class="panel-header">
+                                <h3>Exams & Tests Summary</h3>
+                                <div class="table-filters">
+                                    <select id="student-grade-filter-exam" onchange="filterStudentGrades()">
+                                        <option value="all">All Exams</option>
+                                        <option value="Weekly Test">Weekly Tests</option>
+                                        <option value="Monthly Test">Monthly Tests</option>
+                                        <option value="Sendup Exam">Sendup Exams</option>
+                                        <option value="Preboard Exam">Preboard Exams</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Exam Type</th>
+                                            <th>Subject</th>
+                                            <th>Date</th>
+                                            <th>Marks Obtained</th>
+                                            <th>Total Marks</th>
+                                            <th>Percentage</th>
+                                            <th>Performance Rating</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="student-grades-table">
+                                        <!-- Populated dynamically by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- ==================== TEACHER PAGES ==================== -->
+                    <!-- 1. Teacher Dashboard Overview -->
+                    <div id="page-teacher-dashboard" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Teacher Management Dashboard</h2>
+                                <p>Welcome, <span class="teacher-name-greet">Professor</span>. Manage your classes and examine key metrics.</p>
+                            </div>
+                        </div>
+
+                        <!-- Statistics cards -->
+                        <div class="stats-grid">
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon teacher-stat-icon">
+                                    <i class="fa-solid fa-users"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Total Assigned Students</h3>
+                                    <h2 id="teacher-stat-students">0</h2>
+                                    <p>Across active subjects</p>
+                                </div>
+                            </div>
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon attendance-accent">
+                                    <i class="fa-solid fa-clipboard-user"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Class Attendance Average</h3>
+                                    <h2 id="teacher-stat-attendance">0%</h2>
+                                    <p>All classes combined</p>
+                                </div>
+                            </div>
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon grade-accent">
+                                    <i class="fa-solid fa-chart-line"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Exam Passing Rate</h3>
+                                    <h2 id="teacher-stat-passing">0%</h2>
+                                    <p>Based on latest preboard/sendups</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Alerts for low attendance and high-risk students -->
+                        <div class="charts-row">
+                            <div class="panel glassmorphism card-lg">
+                                <div class="panel-header">
+                                    <h3><i class="fa-solid fa-circle-exclamation red-text"></i> Students Flagged (Low Attendance or Struck Off)</h3>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Student Name</th>
+                                                <th>Subject</th>
+                                                <th>Current Attendance %</th>
+                                                <th>Enrollment Status</th>
+                                                <th>Alert Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="teacher-attendance-warnings-table">
+                                            <!-- Populated dynamically by JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <div class="panel glassmorphism card-sm flex-column">
+                                <h3><i class="fa-solid fa-chart-column"></i> Class Grade Performance</h3>
+                                <p class="chart-subtitle">Average scores by subject across all exams</p>
+                                <div class="chart-wrapper">
+                                    <canvas id="teacherSubjectAverageChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Teacher Attendance Marking Panel -->
+                    <div id="page-teacher-attendance" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Daily Attendance Register</h2>
+                                <p>Record daily student attendance. Subject attendance is strictly compulsory.</p>
+                            </div>
+                        </div>
+
+                        <!-- Class & Subject Selection Panel -->
+                        <div class="panel glassmorphism select-controls-panel">
+                            <div class="select-controls-row">
+                                <div class="control-group">
+                                    <label for="teacher-select-class-attendance">Class Section</label>
+                                    <select id="teacher-select-class-attendance" onchange="loadAttendanceRegister()">
+                                        <!-- Populated dynamically by JS -->
+                                    </select>
+                                </div>
+                                <div class="control-group">
+                                    <label for="teacher-select-subject-attendance">Subject</label>
+                                    <select id="teacher-select-subject-attendance" onchange="loadAttendanceRegister()">
+                                        <!-- Populated dynamically by JS -->
+                                    </select>
+                                </div>
+                                <div class="control-group">
+                                    <label for="teacher-select-date-attendance">Lecture Date</label>
+                                    <input type="date" id="teacher-select-date-attendance" onchange="loadAttendanceRegister()">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Attendance Register Table -->
+                        <div class="panel glassmorphism margin-top-lg">
+                            <div class="panel-header flex-column-mobile gap-md">
+                                <div>
+                                    <h3>Attendance Sheet</h3>
+                                    <p id="attendance-sheet-summary">Select filters above to load the register</p>
+                                </div>
+                                <div class="attendance-actions flex-wrap gap-sm">
+                                    <button class="btn btn-secondary btn-sm" onclick="markAllAttendance('Present')">
+                                        <i class="fa-solid fa-check-double"></i> Present All
+                                    </button>
+                                    <button class="btn btn-secondary btn-sm" onclick="markAllAttendance('Absent')">
+                                        <i class="fa-solid fa-xmark"></i> Absent All
+                                    </button>
+                                    <button class="btn btn-secondary btn-sm" onclick="markAllAttendance('Struck Off')">
+                                        <i class="fa-solid fa-user-slash"></i> Struck Off All
+                                    </button>
+                                </div>
+                            </div>
+
+                            <form id="attendance-form" onsubmit="saveAttendance(event)">
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Roll No</th>
+                                                <th>Student Name</th>
+                                                <th>Enrollment Status</th>
+                                                <th>Subject Attendance %</th>
+                                                <th>Attendance Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="attendance-register-table-body">
+                                            <tr>
+                                                <td colspan="5" class="text-center">Please select a class and subject to display the attendance sheet.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <div class="panel-footer justify-end" id="attendance-submit-section" style="display: none;">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa-solid fa-floppy-disk"></i> Save Attendance Records
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 3. Teacher Exam Grade Entry Panel -->
+                    <div id="page-teacher-grades" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Academic Grade Book</h2>
+                                <p>Record or edit marks for Weekly Tests, Monthly Tests, Sendups, and Pre-boards.</p>
+                            </div>
+                        </div>
+
+                        <!-- Class, Subject & Test Selection Panel -->
+                        <div class="panel glassmorphism select-controls-panel">
+                            <div class="select-controls-row">
+                                <div class="control-group">
+                                    <label for="teacher-select-class-grade">Class Section</label>
+                                    <select id="teacher-select-class-grade" onchange="loadGradeBook()">
+                                        <!-- Populated dynamically by JS -->
+                                    </select>
+                                </div>
+                                <div class="control-group">
+                                    <label for="teacher-select-subject-grade">Subject</label>
+                                    <select id="teacher-select-subject-grade" onchange="loadGradeBook()">
+                                        <!-- Populated dynamically by JS -->
+                                    </select>
+                                </div>
+                                <div class="control-group">
+                                    <label for="teacher-select-exam-type">Examination / Test Type</label>
+                                    <select id="teacher-select-exam-type" onchange="loadGradeBook()">
+                                        <option value="Weekly Test">Weekly Test</option>
+                                        <option value="Monthly Test">Monthly Test</option>
+                                        <option value="Sendup Exam">Sendup Exam</option>
+                                        <option value="Preboard Exam">Preboard Exam</option>
+                                    </select>
+                                </div>
+                                <div class="control-group">
+                                    <label for="teacher-exam-date">Date of Exam</label>
+                                    <input type="date" id="teacher-exam-date">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Grade Book Entry Sheet -->
+                        <div class="panel glassmorphism margin-top-lg">
+                            <div class="panel-header flex-column-mobile gap-md">
+                                <div>
+                                    <h3>Marks Entry Sheet</h3>
+                                    <p id="grade-sheet-summary">Select filters above to load the gradebook</p>
+                                </div>
+                                <div class="control-group width-auto">
+                                    <label for="teacher-max-marks">Max Marks</label>
+                                    <input type="number" id="teacher-max-marks" value="100" min="1" max="1000" class="input-sm" onchange="updateMaxMarks(this.value)">
+                                </div>
+                            </div>
+
+                            <form id="grade-form" onsubmit="saveGrades(event)">
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Roll No</th>
+                                                <th>Student Name</th>
+                                                <th>Marks Obtained</th>
+                                                <th>Percentage</th>
+                                                <th>Feedback / Notes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="gradebook-table-body">
+                                            <tr>
+                                                <td colspan="5" class="text-center">Please select class filters to display the marks sheet.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <div class="panel-footer justify-end" id="grade-submit-section" style="display: none;">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa-solid fa-circle-check"></i> Publish Examination Grades
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 4. Teacher Student Roster Panel -->
+                    <div id="page-teacher-students" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>College Student Roster</h2>
+                                <p>Browse and review student profiles, conduct standings, and composite statistics.</p>
+                            </div>
+                        </div>
+
+                        <div class="panel glassmorphism">
+                            <div class="panel-header">
+                                <h3>Roster Filter</h3>
+                                <div class="table-filters">
+                                    <select id="teacher-select-class-roster" onchange="renderStudentRoster()">
+                                        <!-- Populated dynamically by JS -->
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Roll No</th>
+                                            <th>Name</th>
+                                            <th>Email</th>
+                                            <th>Attendance Average</th>
+                                            <th>Academic Average</th>
+                                            <th>Enrollment Status</th>
+                                            <th>Disciplinary Records</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="teacher-roster-table-body">
+                                        <!-- Populated dynamically by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Teacher Disciplinary Roster & Forms -->
+                    <div id="page-teacher-disciplinary" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Class Disciplinary Log</h2>
+                                <p>Record conduct alerts or log disciplinary actions for students in your assigned classes.</p>
+                            </div>
+                        </div>
+
+                        <div class="charts-row">
+                            <!-- Left: Log Action Form -->
+                            <div class="panel glassmorphism flex-column">
+                                <div class="panel-header">
+                                    <h3>Record Disciplinary Action</h3>
+                                </div>
+                                <form id="teacher-disciplinary-form" onsubmit="teacherAddDisciplinaryAction(event)" style="display: flex; flex-direction: column; gap: 15px;">
+                                    <div class="form-group">
+                                        <label for="teacher-disciplinary-student-select">Select Student</label>
+                                        <select id="teacher-disciplinary-student-select" required>
+                                            <!-- Populated dynamically via JS, scoped to teacher's classes -->
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="teacher-disciplinary-action-type">Action Type</label>
+                                        <select id="teacher-disciplinary-action-type" required>
+                                            <option value="Warning">Official Warning</option>
+                                            <option value="Fine">Financial Fine</option>
+                                            <option value="Conduct Alert">Conduct Alert Badge</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="teacher-disciplinary-date">Effective Date</label>
+                                        <input type="date" id="teacher-disciplinary-date" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="teacher-disciplinary-details">Details / Reason</label>
+                                        <textarea id="teacher-disciplinary-details" rows="3" placeholder="Specify reason for this disciplinary action..." style="background: rgba(0,0,0,0.15); border: 1px solid var(--card-border); border-radius: var(--border-radius-sm); color: var(--text-primary); padding: 10px; font-family: inherit; font-size: 0.95rem; resize: none;" required></textarea>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa-solid fa-gavel"></i> Log Disciplinary Action
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Right: Class Action Logs List -->
+                            <div class="panel glassmorphism">
+                                <div class="panel-header">
+                                    <h3>Class Disciplinary History</h3>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Roll No</th>
+                                                <th>Student Name</th>
+                                                <th>Action Type</th>
+                                                <th>Date</th>
+                                                <th>Reason/Details</th>
+                                                <th>Logged By</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="teacher-disciplinary-table-body">
+                                            <!-- Dynamically filled -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- ==================== ADMIN PAGES ==================== -->
+                    <!-- 1. Admin Overview Dashboard -->
+                    <div id="page-admin-dashboard" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Administrative Overview</h2>
+                                <p>Manage institutional structures, courses, academic lists, and registrations.</p>
+                            </div>
+                        </div>
+
+                        <div class="stats-grid">
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon subject-accent">
+                                    <i class="fa-solid fa-book"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Total Subjects</h3>
+                                    <h2 id="admin-stat-subjects">0</h2>
+                                    <p>Active courses</p>
+                                </div>
+                            </div>
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon teacher-stat-icon">
+                                    <i class="fa-solid fa-chalkboard-user"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Total Teachers</h3>
+                                    <h2 id="admin-stat-teachers">0</h2>
+                                    <p>Assigned faculty</p>
+                                </div>
+                            </div>
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon performance-accent">
+                                    <i class="fa-solid fa-user-graduate"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Total Students</h3>
+                                    <h2 id="admin-stat-students">0</h2>
+                                    <p>Registered learners</p>
+                                </div>
+                            </div>
+                            <div class="stat-card glassmorphism">
+                                <div class="stat-icon grade-accent">
+                                    <i class="fa-solid fa-school"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <h3>Total Classes</h3>
+                                    <h2 id="admin-stat-classes">0</h2>
+                                    <p>Class Sections</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="panel glassmorphism">
+                            <div class="panel-header">
+                                <h3>Quick Administration Actions</h3>
+                            </div>
+                            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                                <button class="btn btn-primary" onclick="navigate('admin-classes')">
+                                    <i class="fa-solid fa-school"></i> Manage Classes
+                                </button>
+                                <button class="btn btn-primary" onclick="navigate('admin-subjects')">
+                                    <i class="fa-solid fa-book-medical"></i> Add New Subject
+                                </button>
+                                <button class="btn btn-primary" onclick="navigate('admin-teachers')">
+                                    <i class="fa-solid fa-user-plus"></i> Register Faculty
+                                </button>
+                                <button class="btn btn-primary" onclick="navigate('admin-students')">
+                                    <i class="fa-solid fa-user-plus"></i> Register Student
+                                </button>
+                                <button class="btn btn-primary" onclick="navigate('admin-disciplinary')">
+                                    <i class="fa-solid fa-gavel"></i> Disciplinary Log
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Admin Manage Teachers -->
+                    <div id="page-admin-teachers" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Faculty Registration & Management</h2>
+                                <p>Manage active college instructors, passwords, classes, and subjects.</p>
+                            </div>
+                        </div>
+
+                        <div class="charts-row">
+                            <!-- Left: Register Form -->
+                            <div class="panel glassmorphism flex-column">
+                                <div class="panel-header">
+                                    <h3 id="admin-teacher-form-title">Register Faculty Member</h3>
+                                </div>
+                                <form id="admin-add-teacher-form" onsubmit="adminAddTeacher(event)" style="display: flex; flex-direction: column; gap: 15px;">
+                                    <div class="form-group">
+                                        <label for="teacher-name-input">Full Name</label>
+                                        <input type="text" id="teacher-name-input" placeholder="e.g. Prof. Alan Turing" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="teacher-user-input">Username</label>
+                                        <input type="text" id="teacher-user-input" placeholder="e.g. turing" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="teacher-email-input">College Email</label>
+                                        <input type="email" id="teacher-email-input" placeholder="e.g. shahid@impch8.edu.pk" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="teacher-password-input">Password</label>
+                                        <input type="password" id="teacher-password-input" placeholder="••••••••" required>
+                                    </div>
+
+                                    <!-- Subjects selection grid -->
+                                    <div style="margin-bottom: 10px;">
+                                        <label style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted); display: block; margin-bottom: 8px;">Assign Subjects</label>
+                                        <div id="admin-teacher-subject-checkboxes" style="display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; padding: 5px; background: rgba(0,0,0,0.15); border-radius: var(--border-radius-sm);">
+                                            <!-- Checkboxes populated via JS -->
+                                        </div>
+                                    </div>
+
+                                    <!-- Classes selection grid -->
+                                    <div style="margin-bottom: 10px;">
+                                        <label style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted); display: block; margin-bottom: 8px;">Assign Classes</label>
+                                        <div id="admin-teacher-class-checkboxes" style="display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; padding: 5px; background: rgba(0,0,0,0.15); border-radius: var(--border-radius-sm);">
+                                            <!-- Checkboxes populated via JS -->
+                                        </div>
+                                    </div>
+
+                                    <div style="display: flex; gap: 10px;">
+                                        <button type="submit" class="btn btn-primary" id="admin-teacher-submit-btn" style="flex: 1;">
+                                            <i class="fa-solid fa-user-plus"></i> Save Faculty Member
+                                        </button>
+                                        <button type="button" class="btn btn-secondary hidden" id="admin-teacher-cancel-btn" onclick="cancelTeacherEdit()">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Right: Faculty List -->
+                            <div class="panel glassmorphism">
+                                <div class="panel-header">
+                                    <h3>Assigned Faculty List</h3>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Name</th>
+                                                <th>Username</th>
+                                                <th>Email</th>
+                                                <th>Assigned Subjects</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-teachers-table-body">
+                                            <!-- Dynamically filled -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Admin Manage Students -->
+                    <div id="page-admin-students" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Student Enrollment & Records</h2>
+                                <p>Enroll new students, assign roll numbers, and organize sections.</p>
+                            </div>
+                        </div>
+
+                        <div class="charts-row">
+                            <!-- Left: Enroll Form -->
+                            <div class="panel glassmorphism flex-column">
+                                <div class="panel-header">
+                                    <h3 id="admin-student-form-title">Enroll Student</h3>
+                                </div>
+                                <form id="admin-add-student-form" onsubmit="adminAddStudent(event)" style="display: flex; flex-direction: column; gap: 15px;">
+                                    <div class="form-group">
+                                        <label for="student-name-input">Full Name</label>
+                                        <input type="text" id="student-name-input" placeholder="e.g. John Doe" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="student-user-input">Username</label>
+                                        <input type="text" id="student-user-input" placeholder="e.g. johndoe" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="student-email-input">Student Email</label>
+                                        <input type="email" id="student-email-input" placeholder="e.g. shahid@impch8.edu.pk" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="student-password-input">Password</label>
+                                        <input type="password" id="student-password-input" placeholder="••••••••" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="student-roll-input">Roll Number</label>
+                                        <input type="text" id="student-roll-input" placeholder="e.g. 106" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="student-class-select">Class Section</label>
+                                        <select id="student-class-select" required>
+                                            <!-- Populated dynamically via JS -->
+                                        </select>
+                                    </div>
+
+                                    <div style="display: flex; gap: 10px;">
+                                        <button type="submit" class="btn btn-primary" id="admin-student-submit-btn" style="flex: 1;">
+                                            <i class="fa-solid fa-user-plus"></i> Enroll Student
+                                        </button>
+                                        <button type="button" class="btn btn-secondary hidden" id="admin-student-cancel-btn" onclick="cancelStudentEdit()">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Right: Roster -->
+                            <div class="panel glassmorphism">
+                                <div class="panel-header">
+                                    <h3>Enrolled Student Roster</h3>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Roll No</th>
+                                                <th>Name</th>
+                                                <th>Class</th>
+                                                <th>Status</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-students-table-body">
+                                            <!-- Dynamically filled -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Admin Manage Classes -->
+                    <div id="page-admin-classes" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Class Section Registry</h2>
+                                <p>Add, edit, or remove class sections tracked in the portal.</p>
+                            </div>
+                        </div>
+
+                        <div class="charts-row">
+                            <!-- Left: Create Class -->
+                            <div class="panel glassmorphism flex-column">
+                                <div class="panel-header">
+                                    <h3 id="admin-class-form-title">Add New Class</h3>
+                                </div>
+                                <form id="admin-add-class-form" onsubmit="adminAddClass(event)" style="display: flex; flex-direction: column; gap: 15px;">
+                                    <div class="form-group">
+                                        <label for="class-name-input">Class Section Name</label>
+                                        <input type="text" id="class-name-input" placeholder="e.g. Grade 12 - B" required>
+                                    </div>
+                                    
+                                    <div style="display: flex; gap: 10px;">
+                                        <button type="submit" class="btn btn-primary" id="admin-class-submit-btn" style="flex: 1;">
+                                            <i class="fa-solid fa-circle-plus"></i> Create Class
+                                        </button>
+                                        <button type="button" class="btn btn-secondary hidden" id="admin-class-cancel-btn" onclick="cancelClassEdit()">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Right: Classes List -->
+                            <div class="panel glassmorphism">
+                                <div class="panel-header">
+                                    <h3>Registered Class Sections</h3>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Class Name</th>
+                                                <th>Enrolled Students</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-classes-table-body">
+                                            <!-- Dynamically filled -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Admin Manage Subjects -->
+                    <div id="page-admin-subjects" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Subject & Course Registry</h2>
+                                <p>Add or remove compulsory core subjects tracked in student registers.</p>
+                            </div>
+                        </div>
+
+                        <div class="charts-row">
+                            <!-- Left: Create Subject -->
+                            <div class="panel glassmorphism flex-column">
+                                <div class="panel-header">
+                                    <h3>Add New Subject</h3>
+                                </div>
+                                <form id="admin-add-subject-form" onsubmit="adminAddSubject(event)" style="display: flex; flex-direction: column; gap: 15px;">
+                                    <div class="form-group">
+                                        <label for="subject-name-input">Subject Name</label>
+                                        <input type="text" id="subject-name-input" placeholder="e.g. Biology" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa-solid fa-circle-plus"></i> Create Subject
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Right: Subjects List -->
+                            <div class="panel glassmorphism">
+                                <div class="panel-header">
+                                    <h3>Registered Core Subjects</h3>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Subject Name</th>
+                                                <th>Class Standard</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-subjects-table-body">
+                                            <!-- Dynamically filled -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Admin Manage Disciplinary Actions -->
+                    <div id="page-admin-disciplinary" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Disciplinary Actions & Records</h2>
+                                <p>Log student infractions, suspensions, warnings, and query history.</p>
+                            </div>
+                        </div>
+
+                        <div class="charts-row">
+                            <!-- Left: Log Action Form -->
+                            <div class="panel glassmorphism flex-column">
+                                <div class="panel-header">
+                                    <h3>Record Disciplinary Action</h3>
+                                </div>
+                                <form id="admin-disciplinary-form" onsubmit="adminAddDisciplinaryAction(event)" style="display: flex; flex-direction: column; gap: 15px;">
+                                    <div class="form-group">
+                                        <label for="disciplinary-student-select">Select Student</label>
+                                        <select id="disciplinary-student-select" required>
+                                            <!-- Populated dynamically via JS -->
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="disciplinary-action-type">Action Type</label>
+                                        <select id="disciplinary-action-type" required>
+                                            <option value="Warning">Official Warning</option>
+                                            <option value="Fine">Financial Fine</option>
+                                            <option value="Suspension">Academic Suspension</option>
+                                            <option value="Conduct Alert">Conduct Alert Badge</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="disciplinary-date">Effective Date</label>
+                                        <input type="date" id="disciplinary-date" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="disciplinary-details">Details / Reason</label>
+                                        <textarea id="disciplinary-details" rows="3" placeholder="Specify reason for this disciplinary action..." style="background: rgba(0,0,0,0.15); border: 1px solid var(--card-border); border-radius: var(--border-radius-sm); color: var(--text-primary); padding: 10px; font-family: inherit; font-size: 0.95rem; resize: none;" required></textarea>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa-solid fa-gavel"></i> Log Disciplinary Action
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Right: Query & Logs List -->
+                            <div class="panel glassmorphism">
+                                <div class="panel-header flex-column-mobile gap-md">
+                                    <h3>Disciplinary History Log</h3>
+                                    <div class="control-group width-auto" style="margin-bottom: 0;">
+                                        <input type="text" id="disciplinary-query-input" placeholder="Search by name or roll..." oninput="filterDisciplinaryTable(this.value)" style="padding: 8px 12px; font-size: 0.85rem; width: 200px; background: rgba(0,0,0,0.15); border: 1px solid var(--card-border); border-radius: var(--border-radius-sm); color: var(--text-primary); outline: none;">
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Roll No</th>
+                                                <th>Student Name</th>
+                                                <th>Action Type</th>
+                                                <th>Date</th>
+                                                <th>Reason/Details</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="admin-disciplinary-table-body">
+                                            <!-- Dynamically filled -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reports Panel View -->
+                    <div id="page-reports" class="dashboard-page hidden">
+                        <div class="page-header">
+                            <div>
+                                <h2>Academic & Institutional Reports</h2>
+                                <p>Generate comprehensive class attendance sheets, test metrics, and master report cards.</p>
+                            </div>
+                        </div>
+
+                        <!-- Report Selector Tabs -->
+                        <div class="panel glassmorphism select-controls-panel">
+                            <div class="role-tabs" style="margin-bottom: 0;">
+                                <button class="role-tab active" id="tab-report-attendance" onclick="switchReportTab('attendance')">
+                                    <i class="fa-solid fa-clipboard-user"></i> Attendance Analysis
+                                </button>
+                                <button class="role-tab" id="tab-report-exams" onclick="switchReportTab('exams')">
+                                    <i class="fa-solid fa-id-card"></i> Exam Master Cards
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 1. Attendance Analysis Tab Page -->
+                        <div id="report-sec-attendance" class="report-section-container">
+                            <div class="panel glassmorphism select-controls-panel margin-top-lg">
+                                <div class="select-controls-row">
+                                    <div class="control-group">
+                                        <label for="report-att-class">Class Section</label>
+                                        <select id="report-att-class" onchange="runAttendanceReport()">
+                                            <!-- Populated dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="control-group">
+                                        <label for="report-att-subject">Subject</label>
+                                        <select id="report-att-subject" onchange="runAttendanceReport()">
+                                            <!-- Populated dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="control-group">
+                                        <label for="report-att-time">Reporting Timeframe</label>
+                                        <select id="report-att-time" onchange="runAttendanceReport()">
+                                            <option value="sessional">Sessional (Overall)</option>
+                                            <option value="monthly">This Month (Last 30 Days)</option>
+                                            <option value="weekly">This Week (Last 7 Days)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="panel glassmorphism margin-top-lg">
+                                <div class="panel-header flex-column-mobile gap-md">
+                                    <h3>Attendance Comparison & Rankings</h3>
+                                    <div id="report-att-average-badge" class="badge badge-success" style="font-size: 0.9rem; padding: 6px 12px;">
+                                        Class Average: 0%
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Roll No</th>
+                                                <th>Student Name</th>
+                                                <th>Lectures Present</th>
+                                                <th>Total Lectures</th>
+                                                <th>Attendance Rate</th>
+                                                <th style="width: 40%;">Class Average Comparison</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="report-attendance-table-body">
+                                            <!-- Populated dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Exam Master Cards Tab Page -->
+                        <div id="report-sec-exams" class="report-section-container hidden">
+                            <div class="panel glassmorphism select-controls-panel margin-top-lg">
+                                <div class="select-controls-row">
+                                    <div class="control-group">
+                                        <label for="report-exam-class">Class Section</label>
+                                        <select id="report-exam-class" onchange="runExamMasterReport()">
+                                            <!-- Populated dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="control-group">
+                                        <label for="report-exam-subject">Subject Scope</label>
+                                        <select id="report-exam-subject" onchange="runExamMasterReport()">
+                                            <option value="all">All Subjects</option>
+                                            <!-- Dynamically filled -->
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="panel glassmorphism margin-top-lg">
+                                <div class="panel-header">
+                                    <h3>Class Master Grade Sheet</h3>
+                                </div>
+                                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr id="report-exam-header-row">
+                                                <th>Roll No</th>
+                                                <th>Student Name</th>
+                                                <th>Weekly Avg</th>
+                                                <th>Monthly Avg</th>
+                                                <th>Sendup Score</th>
+                                                <th>Preboard Score</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="report-exam-table-body" style="text-align: center;">
+                                            <!-- Populated dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </section>
+                <!-- Portal Footer -->
+                <div class="portal-footer">
+                    Developed by M. Shahid Nadeem, Department of Mathematics, IMPC H-8/2
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Individual Report Card Modal -->
+    <div id="report-card-modal" class="modal-overlay hidden" onclick="closeReportCardModal(event)">
+        <div class="modal-card glassmorphism" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-graduation-cap"></i> Student Master Report Card</h3>
+                <button class="btn-danger-sm" onclick="toggleReportCardModal(false)" style="padding: 4px 8px;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="report-card-print-area">
+                <!-- Report card structure populated via JS -->
+            </div>
+            <div class="modal-footer justify-end gap-sm" style="padding: 15px 24px; border-top: 1px solid var(--card-border);">
+                <button class="btn btn-secondary btn-sm" onclick="toggleReportCardModal(false)">
+                    Close
+                </button>
+                <button class="btn btn-primary btn-sm" onclick="printReportCard()">
+                    <i class="fa-solid fa-print"></i> Print Report Card
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <div class="toast-content">
+            <i class="fa-solid fa-circle-info toast-icon"></i>
+            <span class="toast-message" id="toast-message">Task updated successfully!</span>
+        </div>
+    </div>
+
+    <!-- Application Javascript Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
