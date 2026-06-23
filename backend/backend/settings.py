@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-84mu53$2p_+-*(e3$(+d(d*)^%$h-*w0!yb3=qzxxw(8zohq^m
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['impch8.edu.pk', 'www.impch8.edu.pk', 'localhost', '127.0.0.1']
 
 
 # Application definition
@@ -131,5 +131,5 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 STATICFILES_DIRS = [
-    BASE_DIR / 'static',
+    BASE_DIR / 'templates',
 ]

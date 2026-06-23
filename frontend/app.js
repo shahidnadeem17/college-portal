@@ -13,6 +13,13 @@ let editingClassOldName = null;
 let editingStudentId = null;
 let activeReportTab = 'attendance';
 
+
+
+
+
+
+loadStudents();
+
 // Initial Seeding Data
 const INITIAL_TEACHERS = [
     { id: 't1', email: 'shahid@impch8.edu.pk', username: 'shahid', name: 'Prof. John Miller', password: 'password123', subjects: ['Mathematics', 'Computer Science'], classes: ['Grade 11 - A', 'Grade 12 - A'] },
@@ -40,7 +47,7 @@ function initDatabase() {
         if (!DB.subjects) DB.subjects = SUBJECTS;
         if (!DB.classes) DB.classes = CLASSES;
         if (!DB.disciplinaryActions) DB.disciplinaryActions = [];
-        
+
         DB.students.forEach(s => {
             if (!s.enrollmentStatus) s.enrollmentStatus = 'Active';
             if (s.reAdmitDate === undefined) s.reAdmitDate = null;
@@ -55,7 +62,7 @@ function initDatabase() {
             grades: [],
             disciplinaryActions: []
         };
-        
+
         seedMockData();
         saveDB();
     }
@@ -72,7 +79,7 @@ function saveDB() {
 function seedMockData() {
     const dates = [];
     const today = new Date();
-    
+
     // Create dates for the last 15 weekdays
     let datePtr = new Date(today);
     datePtr.setDate(datePtr.getDate() - 25);
@@ -85,7 +92,7 @@ function seedMockData() {
     }
 
     const class11Students = DB.students.filter(s => s.classSection === 'Grade 11 - A');
-    
+
     // Seed Attendance
     const attendancePatterns = {
         s1: 0.93,
@@ -103,7 +110,7 @@ function seedMockData() {
                 if (rand > threshold) {
                     status = rand > 0.96 ? 'Struck Off' : 'Absent';
                 }
-                
+
                 DB.attendance.push({
                     studentId: student.id,
                     rollNo: student.rollNo,
@@ -138,10 +145,10 @@ function seedMockData() {
                     const profile = studentGradeProfiles[student.id] || { base: 75, variance: 10 };
                     let pct = profile.base + (Math.random() * profile.variance * 2 - profile.variance);
                     pct = Math.min(100, Math.max(30, Math.round(pct)));
-                    
+
                     const maxMarks = 100;
                     const marksObtained = Math.round((pct / 100) * maxMarks);
-                    
+
                     let feedback = 'Good effort.';
                     if (pct >= 90) feedback = 'Excellent performance! Keep it up.';
                     else if (pct < 50) feedback = 'Needs significant improvement. Please schedule a tutoring session.';
@@ -229,8 +236,8 @@ function seedMockData() {
 document.addEventListener('DOMContentLoaded', () => {
     initDatabase();
     checkActiveSession();
-    
-    
+
+
     // Default attendance dates
     const attDateInput = document.getElementById('teacher-select-date-attendance');
     const examDateInput = document.getElementById('teacher-exam-date');
@@ -240,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (examDateInput) examDateInput.valueAsDate = new Date();
     if (discDateInput) discDateInput.valueAsDate = new Date();
     if (tDiscDateInput) tDiscDateInput.valueAsDate = new Date();
-    
+
     // Listen for Escape key on mobile drawer
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -273,7 +280,7 @@ function switchLoginRole(role) {
     document.getElementById('tab-teacher').classList.toggle('active', role === 'teacher');
     document.getElementById('tab-admin').classList.toggle('active', role === 'admin');
     document.getElementById('login-error').textContent = '';
-    
+
     const usernameInput = document.getElementById('username');
     if (role === 'student') {
         usernameInput.placeholder = 'Enter student username (e.g. ali)';
@@ -289,9 +296,9 @@ function handleLogin(e) {
     const usernameVal = document.getElementById('username').value.trim().toLowerCase();
     const passwordVal = document.getElementById('password').value;
     const errorEl = document.getElementById('login-error');
-    
+
     let user = null;
-    
+
     if (currentRole === 'student') {
         user = DB.students.find(s => s.username === usernameVal || s.email === usernameVal);
     } else if (currentRole === 'teacher') {
@@ -301,7 +308,7 @@ function handleLogin(e) {
             user = { id: 'admin', name: 'Administrator', username: 'admin', role: 'admin' };
         }
     }
-    
+
     if (user && (currentRole === 'admin' || user.password === passwordVal)) {
         currentUser = { ...user, role: currentRole };
         sessionStorage.setItem('apex_portal_current_user', JSON.stringify(currentUser));
@@ -321,15 +328,15 @@ function handleLogout() {
     showLogin();
 }
 
-   
-   
+
+
 // ==========================================
 // NAVIGATION & VIEW SWITCHING
 // ==========================================
 function showLogin() {
     document.getElementById('login-container').classList.remove('hidden');
     document.getElementById('portal-container').classList.add('hidden');
-    
+
     // Clear inputs
     document.getElementById('username').value = '';
     document.getElementById('password').value = '';
@@ -339,19 +346,19 @@ function showLogin() {
 function showDashboard() {
     document.getElementById('login-container').classList.add('hidden');
     document.getElementById('portal-container').classList.remove('hidden');
-    
+
     document.getElementById('user-display-name').textContent = currentUser.name;
-    
+
     let badgeClass = 'badge-success';
     if (currentUser.role === 'teacher') badgeClass = 'badge-primary';
     else if (currentUser.role === 'admin') badgeClass = 'badge-danger';
-    
+
     document.getElementById('user-role-badge').className = `badge ${badgeClass}`;
     document.getElementById('user-role-badge').textContent = currentUser.role;
-    
+
     const initials = currentUser.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
     document.getElementById('user-avatar').textContent = initials;
-    
+
     document.getElementById('menu-student').classList.add('hidden');
     document.getElementById('menu-teacher').classList.add('hidden');
     document.getElementById('menu-admin').classList.add('hidden');
@@ -372,12 +379,12 @@ function showDashboard() {
 function navigate(pageId) {
     const pages = document.querySelectorAll('.dashboard-page');
     pages.forEach(p => p.classList.add('hidden'));
-    
+
     const pageEl = document.getElementById(`page-${pageId}`);
     if (pageEl) {
         pageEl.classList.remove('hidden');
     }
-    
+
     const menuItems = document.querySelectorAll('.menu-item');
     menuItems.forEach(item => {
         const onClickAttr = item.getAttribute('onclick');
@@ -392,7 +399,7 @@ function navigate(pageId) {
     if (sidebar.classList.contains('active')) {
         sidebar.classList.remove('active');
     }
-    
+
     if (pageId === 'student-dashboard') loadStudentDashboard();
     else if (pageId === 'student-attendance') loadStudentAttendanceDetails();
     else if (pageId === 'student-grades') loadStudentGradesDetails();
@@ -423,34 +430,34 @@ function toggleMobileSidebar() {
 function calculateStudentAttendance(studentId) {
     const student = DB.students.find(s => s.id === studentId);
     let records = DB.attendance.filter(r => r.studentId === studentId);
-    
+
     if (student && student.reAdmitDate) {
         records = records.filter(r => new Date(r.date) >= new Date(student.reAdmitDate));
     }
-    
+
     if (records.length === 0) return { overall: 0, subjects: {} };
-    
+
     const overallPresent = records.filter(r => r.status === 'Present').length;
     const overallPercent = Math.round((overallPresent / records.length) * 100);
-    
+
     // Auto Struck Off evaluation is handled by evaluateAttendanceAndDisciplineWarnings(studentId)
-    
+
     const subjectBreakdown = {};
     const studentSubjects = [...new Set(records.map(r => r.subject))];
-    
+
     studentSubjects.forEach(sub => {
         const subRecords = records.filter(r => r.subject === sub);
         const present = subRecords.filter(r => r.status === 'Present').length;
         const total = subRecords.length;
         const percentage = Math.round((present / total) * 100);
-        
+
         subjectBreakdown[sub] = {
             present,
             total,
             percentage
         };
     });
-    
+
     return {
         overall: overallPercent,
         subjects: subjectBreakdown
@@ -465,21 +472,21 @@ function getStudentActiveSubjects(student) {
 
 function loadStudentDashboard() {
     document.querySelectorAll('.student-name-greet').forEach(el => el.textContent = currentUser.name);
-    
+
     const student = DB.students.find(s => s.id === currentUser.id);
     const activeSubjects = getStudentActiveSubjects(student);
-    
+
     // 1. Attendance Metrics
     const attendanceStats = calculateStudentAttendance(currentUser.id);
     document.getElementById('student-stat-attendance').textContent = `${attendanceStats.overall}%`;
-    
+
     const attendanceValEl = document.getElementById('student-stat-attendance');
     if (attendanceStats.overall < 70) {
         attendanceValEl.style.color = 'var(--danger)';
     } else {
         attendanceValEl.style.color = 'var(--text-primary)';
     }
-    
+
     let belowThreshold = false;
     const statusTextEl = document.getElementById('student-stat-attendance-status');
     if (attendanceStats.overall >= 70) {
@@ -490,12 +497,12 @@ function loadStudentDashboard() {
         statusTextEl.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Below warning threshold (<70%)`;
         belowThreshold = true;
     }
-    
+
     // 2. Enrollment status
     const statusText = student ? student.enrollmentStatus : 'Active';
     const enrollEl = document.getElementById('student-stat-status');
     enrollEl.textContent = statusText;
-    
+
     if (statusText === 'Struck Off') {
         enrollEl.style.color = 'var(--danger)';
         document.getElementById('student-stat-enrollment-notes').textContent = 'Suspended due to attendance or discipline';
@@ -506,28 +513,28 @@ function loadStudentDashboard() {
         enrollEl.style.color = 'var(--success)';
         document.getElementById('student-stat-enrollment-notes').textContent = 'Daily tracking active';
     }
-    
+
     // 3. Grade Metrics
     const studentGrades = DB.grades.filter(g => g.studentId === currentUser.id);
-    const avgGrade = studentGrades.length > 0 
+    const avgGrade = studentGrades.length > 0
         ? Math.round(studentGrades.reduce((sum, g) => sum + (g.marksObtained / g.maxMarks * 100), 0) / studentGrades.length)
         : 0;
     document.getElementById('student-stat-grade').textContent = `${avgGrade}%`;
-    
+
     // 4. Circular Progress Indicators Grid
     const circGrid = document.getElementById('student-dashboard-attendance-grid');
     circGrid.innerHTML = '';
-    
+
     activeSubjects.forEach(sub => {
         const data = attendanceStats.subjects[sub] || { present: 0, total: 0, percentage: 0 };
         const isWarning = data.percentage < 70;
         if (isWarning) belowThreshold = true;
-        
+
         const strokeColor = isWarning ? 'var(--danger)' : 'var(--accent-attendance)';
         const radius = 32;
         const circ = 2 * Math.PI * radius;
         const offset = circ - (data.percentage / 100) * circ;
-        
+
         const card = document.createElement('div');
         card.className = 'progress-card';
         card.innerHTML = `
@@ -544,19 +551,19 @@ function loadStudentDashboard() {
         `;
         circGrid.appendChild(card);
     });
-    
+
     const banner = document.getElementById('attendance-warning-banner');
     if (belowThreshold) {
         banner.classList.remove('hidden');
     } else {
         banner.classList.add('hidden');
     }
-    
+
     // 5. Conduct History
     const myConductLogs = DB.disciplinaryActions.filter(a => a.studentId === currentUser.id);
     const conductBadge = document.getElementById('student-conduct-badge');
     const conductTableBody = document.getElementById('student-conduct-table-body');
-    
+
     if (myConductLogs.length === 0) {
         conductBadge.className = 'badge badge-success';
         conductBadge.textContent = 'Good Conduct';
@@ -564,7 +571,7 @@ function loadStudentDashboard() {
     } else {
         conductBadge.className = 'badge badge-danger';
         conductBadge.textContent = `Conduct Alert (${myConductLogs.length})`;
-        
+
         conductTableBody.innerHTML = myConductLogs.map(a => `
             <tr>
                 <td><strong>${formatDate(a.date)}</strong></td>
@@ -574,26 +581,26 @@ function loadStudentDashboard() {
             </tr>
         `).join('');
     }
-    
+
     renderStudentTrendChart();
 }
 
 function loadStudentAttendanceDetails() {
     const student = DB.students.find(s => s.id === currentUser.id);
     const activeSubjects = getStudentActiveSubjects(student);
-    
+
     const attendanceStats = calculateStudentAttendance(currentUser.id);
     document.getElementById('student-detail-overall-attendance').textContent = `${attendanceStats.overall}%`;
     document.getElementById('student-detail-overall-attendance').className = attendanceStats.overall >= 70 ? 'green-text' : 'red-text';
-    
+
     const subList = document.getElementById('student-subject-attendance-list');
     subList.innerHTML = '';
-    
+
     activeSubjects.forEach(sub => {
         const data = attendanceStats.subjects[sub] || { present: 0, total: 0, percentage: 0 };
         const isWarning = data.percentage < 70;
         const color = isWarning ? 'var(--danger)' : 'var(--accent-attendance)';
-        
+
         const item = document.createElement('div');
         item.className = 'subject-attendance-item';
         item.innerHTML = `
@@ -613,19 +620,19 @@ function loadStudentAttendanceDetails() {
         `;
         subList.appendChild(item);
     });
-    
+
     let myLogs = DB.attendance.filter(r => r.studentId === currentUser.id);
     if (student && student.reAdmitDate) {
         myLogs = myLogs.filter(r => new Date(r.date) >= new Date(student.reAdmitDate));
     }
     myLogs.sort((a, b) => new Date(b.date) - new Date(a.date));
-        
+
     const tbody = document.getElementById('student-attendance-log-table');
     if (myLogs.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" class="text-center">No attendance logs available.</td></tr>`;
         return;
     }
-    
+
     tbody.innerHTML = myLogs.map(r => {
         let statusBadge = 'badge-danger';
         if (r.status === 'Present') statusBadge = 'badge-success';
@@ -648,23 +655,23 @@ function loadStudentGradesDetails() {
 function filterStudentGrades() {
     const filterVal = document.getElementById('student-grade-filter-exam').value;
     const tbody = document.getElementById('student-grades-table');
-    
+
     let filtered = DB.grades.filter(g => g.studentId === currentUser.id);
     if (filterVal !== 'all') {
         filtered = filtered.filter(g => g.examType === filterVal);
     }
     filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
-    
+
     if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="text-center">No exam records found matching the filter.</td></tr>`;
         return;
     }
-    
+
     tbody.innerHTML = filtered.map(g => {
         const pct = Math.round((g.marksObtained / g.maxMarks) * 100);
         let ratingBadge = 'badge-success';
         let ratingText = 'Excellent';
-        
+
         if (pct < 50) {
             ratingBadge = 'badge-danger';
             ratingText = 'Poor';
@@ -672,7 +679,7 @@ function filterStudentGrades() {
             ratingBadge = 'badge-warning';
             ratingText = 'Average';
         }
-        
+
         return `
             <tr>
                 <td><strong>${g.examType}</strong></td>
@@ -694,15 +701,15 @@ function filterStudentGrades() {
 function populateTeacherFilters() {
     const tClasses = currentUser.classes || [];
     const tSubjects = currentUser.subjects || [];
-    
+
     const classAttSelect = document.getElementById('teacher-select-class-attendance');
     const subAttSelect = document.getElementById('teacher-select-subject-attendance');
-    
+
     const classGradeSelect = document.getElementById('teacher-select-class-grade');
     const subGradeSelect = document.getElementById('teacher-select-subject-grade');
-    
+
     const classRosterSelect = document.getElementById('teacher-select-class-roster');
-    
+
     if (tClasses.length === 0 || tSubjects.length === 0) {
         classAttSelect.innerHTML = `<option value="">No Classes Assigned</option>`;
         subAttSelect.innerHTML = `<option value="">No Subjects Assigned</option>`;
@@ -714,48 +721,48 @@ function populateTeacherFilters() {
 
     classAttSelect.innerHTML = tClasses.map(c => `<option value="${c}">${c}</option>`).join('');
     subAttSelect.innerHTML = tSubjects.map(s => `<option value="${s}">${s}</option>`).join('');
-    
+
     classGradeSelect.innerHTML = tClasses.map(c => `<option value="${c}">${c}</option>`).join('');
     subGradeSelect.innerHTML = tSubjects.map(s => `<option value="${s}">${s}</option>`).join('');
-    
+
     classRosterSelect.innerHTML = tClasses.map(c => `<option value="${c}">${c}</option>`).join('');
 }
 
 function loadTeacherDashboard() {
     document.querySelectorAll('.teacher-name-greet').forEach(el => el.textContent = currentUser.name);
-    
+
     const teacherClasses = currentUser.classes || [];
     const teacherSubjects = currentUser.subjects || [];
 
     const assignedStudents = DB.students.filter(s => teacherClasses.includes(s.classSection));
     document.getElementById('teacher-stat-students').textContent = assignedStudents.length;
-    
-    const tAttendanceRecords = DB.attendance.filter(r => 
+
+    const tAttendanceRecords = DB.attendance.filter(r =>
         teacherClasses.includes(r.classSection) && teacherSubjects.includes(r.subject)
     );
-    
+
     const overallAttAvg = tAttendanceRecords.length > 0
         ? Math.round(tAttendanceRecords.filter(r => r.status === 'Present').length / tAttendanceRecords.length * 100)
         : 0;
     document.getElementById('teacher-stat-attendance').textContent = `${overallAttAvg}%`;
-    
-    const tGrades = DB.grades.filter(g => 
+
+    const tGrades = DB.grades.filter(g =>
         teacherClasses.includes(g.classSection) && teacherSubjects.includes(g.subject)
     );
     const passingGrades = tGrades.filter(g => (g.marksObtained / g.maxMarks * 100) >= 50);
-    const passingPct = tGrades.length > 0 
+    const passingPct = tGrades.length > 0
         ? Math.round(passingGrades.length / tGrades.length * 100)
         : 0;
     document.getElementById('teacher-stat-passing').textContent = `${passingPct}%`;
-    
+
     const warningTbody = document.getElementById('teacher-attendance-warnings-table');
     const warnings = [];
-    
+
     assignedStudents.forEach(student => {
         teacherSubjects.forEach(subject => {
             const attStats = calculateStudentAttendance(student.id);
             const data = attStats.subjects[subject] || { percentage: 0 };
-            
+
             // Strictly scope low attendance alert to teacher's subject
             if (data.percentage < 70 || student.enrollmentStatus === 'Struck Off') {
                 warnings.push({
@@ -767,14 +774,14 @@ function loadTeacherDashboard() {
             }
         });
     });
-    
+
     if (warnings.length === 0) {
         warningTbody.innerHTML = `<tr><td colspan="5" class="text-center green-text font-semibold">All students meet the 70% compulsory threshold!</td></tr>`;
     } else {
         warningTbody.innerHTML = warnings.map(w => {
             let badgeClass = 'badge-warning';
             if (w.status === 'Struck Off') badgeClass = 'badge-danger';
-            
+
             return `
                 <tr class="${w.status === 'Struck Off' ? 'struck-off-row' : ''}">
                     <td><strong>${w.name}</strong></td>
@@ -786,7 +793,7 @@ function loadTeacherDashboard() {
             `;
         }).join('');
     }
-    
+
     renderTeacherSubjectChart();
 }
 
@@ -794,12 +801,12 @@ function renderTeacherSubjectChart() {
     const canvas = document.getElementById('teacherSubjectAverageChart');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    
+
     const teacherClasses = currentUser.classes || [];
     const teacherSubjects = currentUser.subjects || [];
-    
+
     const subjectAvgs = teacherSubjects.map(sub => {
-        const grades = DB.grades.filter(g => 
+        const grades = DB.grades.filter(g =>
             teacherClasses.includes(g.classSection) && g.subject === sub
         );
         const avg = grades.length > 0
@@ -807,7 +814,7 @@ function renderTeacherSubjectChart() {
             : 0;
         return avg;
     });
-    
+
     if (activeChart2) {
         activeChart2.destroy();
     }
@@ -859,29 +866,29 @@ function loadAttendanceRegister() {
     const classVal = document.getElementById('teacher-select-class-attendance').value;
     const subjectVal = document.getElementById('teacher-select-subject-attendance').value;
     const dateVal = document.getElementById('teacher-select-date-attendance').value;
-    
+
     if (!classVal || !subjectVal || !dateVal) return;
-    
+
     const classStudents = DB.students.filter(s => s.classSection === classVal);
     const tbody = document.getElementById('attendance-register-table-body');
-    
+
     document.getElementById('attendance-sheet-summary').textContent = `${classVal} • ${subjectVal} • Lecture Date: ${formatDate(dateVal)}`;
     document.getElementById('attendance-submit-section').style.display = 'flex';
-    
+
     if (classStudents.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center">No students registered in class ${classVal}.</td></tr>`;
         document.getElementById('attendance-submit-section').style.display = 'none';
         return;
     }
-    
-    const existingRecords = DB.attendance.filter(r => 
+
+    const existingRecords = DB.attendance.filter(r =>
         r.classSection === classVal && r.subject === subjectVal && r.date === dateVal
     );
-    
+
     tbody.innerHTML = classStudents.map(student => {
         const attStats = calculateStudentAttendance(student.id);
         const subAtt = attStats.subjects[subjectVal] || { percentage: 0 };
-        
+
         let activeStatus = 'Present';
         const matchingRecord = existingRecords.find(r => r.studentId === student.id);
         if (matchingRecord) {
@@ -889,13 +896,13 @@ function loadAttendanceRegister() {
         } else if (student.enrollmentStatus === 'Struck Off') {
             activeStatus = 'Struck Off';
         }
-        
+
         let badgeStyle = 'badge-active';
         if (student.enrollmentStatus === 'Struck Off') badgeStyle = 'badge-struck-off';
         else if (student.enrollmentStatus === 'Re-admitted') badgeStyle = 'badge-readmitted';
-        
+
         const isStruck = student.enrollmentStatus === 'Struck Off';
-        
+
         return `
             <tr data-student-id="${student.id}" data-roll="${student.rollNo}" data-name="${student.name}" class="${isStruck ? 'struck-off-row' : ''}">
                 <td><strong>${student.rollNo}</strong></td>
@@ -922,7 +929,7 @@ function toggleAttendanceRowSwitch(btn, status) {
     const presentBtn = wrapper.querySelector('.switch-present');
     const absentBtn = wrapper.querySelector('.switch-absent');
     const struckBtn = wrapper.querySelector('.switch-struck');
-    
+
     presentBtn.classList.toggle('active', status === 'Present');
     absentBtn.classList.toggle('active', status === 'Absent');
     struckBtn.classList.toggle('active', status === 'Struck Off');
@@ -934,7 +941,7 @@ function markAllAttendance(status) {
         const presentBtn = row.querySelector('.switch-present');
         const absentBtn = row.querySelector('.switch-absent');
         const struckBtn = row.querySelector('.switch-struck');
-        
+
         if (presentBtn && absentBtn && struckBtn) {
             presentBtn.classList.toggle('active', status === 'Present');
             absentBtn.classList.toggle('active', status === 'Absent');
@@ -946,28 +953,28 @@ function markAllAttendance(status) {
 
 function saveAttendance(e) {
     e.preventDefault();
-    
+
     const classVal = document.getElementById('teacher-select-class-attendance').value;
     const subjectVal = document.getElementById('teacher-select-subject-attendance').value;
     const dateVal = document.getElementById('teacher-select-date-attendance').value;
-    
+
     if (!classVal || !subjectVal || !dateVal) return;
-    
+
     const rows = document.querySelectorAll('#attendance-register-table-body tr');
-    
-    DB.attendance = DB.attendance.filter(r => 
+
+    DB.attendance = DB.attendance.filter(r =>
         !(r.classSection === classVal && r.subject === subjectVal && r.date === dateVal)
     );
-    
+
     rows.forEach(row => {
         const studentId = row.getAttribute('data-student-id');
         const rollNo = row.getAttribute('data-roll');
         const studentName = row.getAttribute('data-name');
-        
+
         let status = 'Present';
         if (row.querySelector('.switch-absent').classList.contains('active')) status = 'Absent';
         else if (row.querySelector('.switch-struck').classList.contains('active')) status = 'Struck Off';
-        
+
         if (studentId) {
             DB.attendance.push({
                 studentId,
@@ -980,7 +987,7 @@ function saveAttendance(e) {
             });
         }
     });
-    
+
     saveDB();
     showToast('Attendance records saved successfully');
     DB.students.forEach(s => evaluateAttendanceAndDisciplineWarnings(s.id));
@@ -991,39 +998,39 @@ function loadGradeBook() {
     const classVal = document.getElementById('teacher-select-class-grade').value;
     const subjectVal = document.getElementById('teacher-select-subject-grade').value;
     const examTypeVal = document.getElementById('teacher-select-exam-type').value;
-    
+
     if (!classVal || !subjectVal || !examTypeVal) return;
-    
+
     const classStudents = DB.students.filter(s => s.classSection === classVal);
     const tbody = document.getElementById('gradebook-table-body');
-    
+
     document.getElementById('grade-sheet-summary').textContent = `${classVal} • ${subjectVal} • ${examTypeVal}`;
     document.getElementById('grade-submit-section').style.display = 'flex';
-    
+
     if (classStudents.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center">No students registered in class ${classVal}.</td></tr>`;
         document.getElementById('grade-submit-section').style.display = 'none';
         return;
     }
-    
-    const existingRecords = DB.grades.filter(g => 
+
+    const existingRecords = DB.grades.filter(g =>
         g.classSection === classVal && g.subject === subjectVal && g.examType === examTypeVal
     );
-    
+
     if (existingRecords.length > 0) {
         document.getElementById('teacher-exam-date').value = existingRecords[0].date;
         document.getElementById('teacher-max-marks').value = existingRecords[0].maxMarks;
     }
-    
+
     const maxMarks = parseInt(document.getElementById('teacher-max-marks').value) || 100;
-    
+
     tbody.innerHTML = classStudents.map(student => {
         const gradeRecord = existingRecords.find(g => g.studentId === student.id);
         const marks = gradeRecord ? gradeRecord.marksObtained : '';
         const feedback = gradeRecord ? gradeRecord.feedback : '';
         const pct = marks !== '' ? Math.round((marks / maxMarks) * 100) : 0;
         const isStruck = student.enrollmentStatus === 'Struck Off';
-        
+
         return `
             <tr data-student-id="${student.id}" data-roll="${student.rollNo}" data-name="${student.name}" class="${isStruck ? 'struck-off-row' : ''}">
                 <td><strong>${student.rollNo}</strong></td>
@@ -1046,7 +1053,7 @@ function updateMaxMarks(val) {
     const max = parseInt(val) || 100;
     const maxLabels = document.querySelectorAll('.max-mark-label');
     maxLabels.forEach(label => label.textContent = `/ ${max}`);
-    
+
     const inputs = document.querySelectorAll('.grade-input');
     inputs.forEach(input => {
         input.max = max;
@@ -1058,11 +1065,11 @@ function updateGradeRowPercent(input, max) {
     const val = parseFloat(input.value) || 0;
     const row = input.closest('tr');
     const percentEl = row.querySelector('.row-percent-label');
-    
+
     if (val > max) {
         input.value = max;
     }
-    
+
     const finalVal = Math.min(max, Math.max(0, val));
     const percent = Math.round((finalVal / max) * 100);
     percentEl.textContent = `${percent}%`;
@@ -1070,34 +1077,34 @@ function updateGradeRowPercent(input, max) {
 
 function saveGrades(e) {
     e.preventDefault();
-    
+
     const classVal = document.getElementById('teacher-select-class-grade').value;
     const subjectVal = document.getElementById('teacher-select-subject-grade').value;
     const examTypeVal = document.getElementById('teacher-select-exam-type').value;
     const dateVal = document.getElementById('teacher-exam-date').value;
     const maxMarks = parseInt(document.getElementById('teacher-max-marks').value) || 100;
-    
+
     if (!classVal || !subjectVal || !examTypeVal || !dateVal) {
         showToast('Please fill all examination details');
         return;
     }
-    
+
     const rows = document.querySelectorAll('#gradebook-table-body tr');
-    
-    DB.grades = DB.grades.filter(g => 
+
+    DB.grades = DB.grades.filter(g =>
         !(g.classSection === classVal && g.subject === subjectVal && g.examType === examTypeVal)
     );
-    
+
     rows.forEach(row => {
         if (row.classList.contains('struck-off-row')) return;
-        
+
         const studentId = row.getAttribute('data-student-id');
         const rollNo = row.getAttribute('data-roll');
         const studentName = row.getAttribute('data-name');
-        
+
         const marksObtained = parseInt(row.querySelector('.grade-input').value) || 0;
         const feedback = row.querySelector('.notes-input').value.trim();
-        
+
         if (studentId) {
             DB.grades.push({
                 studentId,
@@ -1113,7 +1120,7 @@ function saveGrades(e) {
             });
         }
     });
-    
+
     saveDB();
     showToast(`${examTypeVal} grades published successfully`);
     loadGradeBook();
@@ -1122,31 +1129,31 @@ function saveGrades(e) {
 function renderStudentRoster() {
     const classVal = document.getElementById('teacher-select-class-roster').value;
     if (!classVal) return;
-    
+
     const classStudents = DB.students.filter(s => s.classSection === classVal);
     const tbody = document.getElementById('teacher-roster-table-body');
-    
+
     if (classStudents.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="text-center">No students registered in class ${classVal}.</td></tr>`;
         return;
     }
-    
+
     tbody.innerHTML = classStudents.map(student => {
         const attStats = calculateStudentAttendance(student.id);
         const stuGrades = DB.grades.filter(g => g.studentId === student.id);
         const gradeAvg = stuGrades.length > 0
             ? Math.round(stuGrades.reduce((sum, g) => sum + (g.marksObtained / g.maxMarks * 100), 0) / stuGrades.length)
             : 0;
-            
+
         let badgeStyle = 'badge-active';
         if (student.enrollmentStatus === 'Struck Off') badgeStyle = 'badge-struck-off';
         else if (student.enrollmentStatus === 'Re-admitted') badgeStyle = 'badge-readmitted';
-        
+
         const dCount = DB.disciplinaryActions.filter(a => a.studentId === student.id).length;
-        const dWarningText = dCount > 0 
-            ? `<span class="red-text font-semibold">${dCount} Actions Logged</span>` 
+        const dWarningText = dCount > 0
+            ? `<span class="red-text font-semibold">${dCount} Actions Logged</span>`
             : '<span class="green-text">Excellent Conduct</span>';
-        
+
         return `
             <tr class="${student.enrollmentStatus === 'Struck Off' ? 'struck-off-row' : ''}">
                 <td><strong>${student.rollNo}</strong></td>
@@ -1234,40 +1241,40 @@ function renderAdminTeachersTable() {
 function adminEditTeacherClick(id) {
     const teacher = DB.teachers.find(t => t.id === id);
     if (!teacher) return;
-    
+
     editingTeacherId = id;
-    
+
     document.getElementById('teacher-name-input').value = teacher.name;
     document.getElementById('teacher-user-input').value = teacher.username;
     document.getElementById('teacher-email-input').value = teacher.email;
     document.getElementById('teacher-password-input').value = teacher.password;
-    
+
     const subChecks = document.querySelectorAll('input[name="admin-teacher-subject-check"]');
     subChecks.forEach(cb => {
         cb.checked = teacher.subjects.includes(cb.value);
     });
-    
+
     const classChecks = document.querySelectorAll('input[name="admin-teacher-class-check"]');
     classChecks.forEach(cb => {
         cb.checked = teacher.classes.includes(cb.value);
     });
-    
+
     document.getElementById('admin-teacher-form-title').textContent = 'Edit Faculty Member';
     document.getElementById('admin-teacher-submit-btn').innerHTML = '<i class="fa-solid fa-user-check"></i> Update Faculty Member';
     document.getElementById('admin-teacher-cancel-btn').classList.remove('hidden');
-    
+
     document.getElementById('admin-teacher-form-title').scrollIntoView({ behavior: 'smooth' });
 }
 
 function cancelTeacherEdit() {
     editingTeacherId = null;
     document.getElementById('admin-add-teacher-form').reset();
-    
+
     const subChecks = document.querySelectorAll('input[name="admin-teacher-subject-check"]');
     subChecks.forEach(cb => cb.checked = false);
     const classChecks = document.querySelectorAll('input[name="admin-teacher-class-check"]');
     classChecks.forEach(cb => cb.checked = false);
-    
+
     document.getElementById('admin-teacher-form-title').textContent = 'Register Faculty Member';
     document.getElementById('admin-teacher-submit-btn').innerHTML = '<i class="fa-solid fa-user-plus"></i> Save Faculty Member';
     document.getElementById('admin-teacher-cancel-btn').classList.add('hidden');
@@ -1275,24 +1282,24 @@ function cancelTeacherEdit() {
 
 function adminAddTeacher(e) {
     e.preventDefault();
-    
+
     const name = document.getElementById('teacher-name-input').value.trim();
     const username = document.getElementById('teacher-user-input').value.trim().toLowerCase();
     const email = document.getElementById('teacher-email-input').value.trim();
     const password = document.getElementById('teacher-password-input').value;
-    
+
     const subChecks = document.querySelectorAll('input[name="admin-teacher-subject-check"]:checked');
     const subjects = Array.from(subChecks).map(c => c.value);
-    
+
     const classChecks = document.querySelectorAll('input[name="admin-teacher-class-check"]:checked');
     const classes = Array.from(classChecks).map(c => c.value);
-    
+
     if (editingTeacherId) {
         if (DB.teachers.some(t => t.id !== editingTeacherId && (t.username === username || t.email === email))) {
             showToast('Username or email already exists for another teacher!');
             return;
         }
-        
+
         const index = DB.teachers.findIndex(t => t.id === editingTeacherId);
         if (index !== -1) {
             DB.teachers[index] = {
@@ -1306,7 +1313,7 @@ function adminAddTeacher(e) {
             };
             showToast(`Updated teacher: ${name}`);
         }
-        
+
         editingTeacherId = null;
         document.getElementById('admin-teacher-form-title').textContent = 'Register Faculty Member';
         document.getElementById('admin-teacher-submit-btn').innerHTML = '<i class="fa-solid fa-user-plus"></i> Save Faculty Member';
@@ -1316,28 +1323,28 @@ function adminAddTeacher(e) {
             showToast('Username or email already exists for another teacher!');
             return;
         }
-        
+
         const newId = 't_' + Date.now();
         DB.teachers.push({ id: newId, name, username, email, password, subjects, classes });
         showToast(`Registered teacher: ${name}`);
     }
-    
+
     saveDB();
     document.getElementById('admin-add-teacher-form').reset();
     loadAdminTeachers();
-   
+
 }
 
 function adminDeleteTeacher(id) {
     const teacher = DB.teachers.find(t => t.id === id);
     if (!teacher) return;
-    
+
     if (confirm(`Are you sure you want to delete ${teacher.name}?`)) {
         DB.teachers = DB.teachers.filter(t => t.id !== id);
         saveDB();
         showToast('Teacher account deleted');
         renderAdminTeachersTable();
-        
+
     }
 }
 
@@ -1360,7 +1367,7 @@ function renderAdminStudentsTable() {
         let badgeStyle = 'badge-active';
         if (s.enrollmentStatus === 'Struck Off') badgeStyle = 'badge-struck-off';
         else if (s.enrollmentStatus === 'Re-admitted') badgeStyle = 'badge-readmitted';
-        
+
         let actionBtn = '';
         if (s.enrollmentStatus === 'Struck Off') {
             actionBtn = `
@@ -1369,7 +1376,7 @@ function renderAdminStudentsTable() {
                 </button>
             `;
         }
-        
+
         return `
             <tr class="${s.enrollmentStatus === 'Struck Off' ? 'struck-off-row' : ''}">
                 <td><strong>${s.rollNo}</strong></td>
@@ -1395,27 +1402,27 @@ function renderAdminStudentsTable() {
 function adminEditStudentClick(id) {
     const student = DB.students.find(s => s.id === id);
     if (!student) return;
-    
+
     editingStudentId = id;
-    
+
     document.getElementById('student-name-input').value = student.name;
     document.getElementById('student-user-input').value = student.username;
     document.getElementById('student-email-input').value = student.email;
     document.getElementById('student-password-input').value = student.password;
     document.getElementById('student-roll-input').value = student.rollNo;
     document.getElementById('student-class-select').value = student.classSection;
-    
+
     document.getElementById('admin-student-form-title').textContent = 'Edit Student Details';
     document.getElementById('admin-student-submit-btn').innerHTML = '<i class="fa-solid fa-user-check"></i> Update Student';
     document.getElementById('admin-student-cancel-btn').classList.remove('hidden');
-    
+
     document.getElementById('admin-student-form-title').scrollIntoView({ behavior: 'smooth' });
 }
 
 function cancelStudentEdit() {
     editingStudentId = null;
     document.getElementById('admin-add-student-form').reset();
-    
+
     document.getElementById('admin-student-form-title').textContent = 'Enroll Student';
     document.getElementById('admin-student-submit-btn').innerHTML = '<i class="fa-solid fa-user-plus"></i> Enroll Student';
     document.getElementById('admin-student-cancel-btn').classList.add('hidden');
@@ -1423,14 +1430,14 @@ function cancelStudentEdit() {
 
 function adminAddStudent(e) {
     e.preventDefault();
-    
+
     const name = document.getElementById('student-name-input').value.trim();
     const username = document.getElementById('student-user-input').value.trim().toLowerCase();
     const email = document.getElementById('student-email-input').value.trim();
     const password = document.getElementById('student-password-input').value;
     const rollNo = document.getElementById('student-roll-input').value.trim();
     const classSection = document.getElementById('student-class-select').value;
-    
+
     if (editingStudentId) {
         if (DB.students.some(s => s.id !== editingStudentId && (s.username === username || s.email === email))) {
             showToast('Username or email already exists for another student!');
@@ -1440,7 +1447,7 @@ function adminAddStudent(e) {
             showToast(`Roll number ${rollNo} already taken in class ${classSection}!`);
             return;
         }
-        
+
         const index = DB.students.findIndex(s => s.id === editingStudentId);
         if (index !== -1) {
             DB.students[index] = {
@@ -1452,7 +1459,7 @@ function adminAddStudent(e) {
                 password,
                 classSection
             };
-            
+
             // Cascade updates to keep student details consistent across all logs
             DB.attendance.forEach(r => {
                 if (r.studentId === editingStudentId) {
@@ -1475,10 +1482,10 @@ function adminAddStudent(e) {
                     a.classSection = classSection;
                 }
             });
-            
+
             showToast(`Updated student: ${name}`);
         }
-        
+
         editingStudentId = null;
         document.getElementById('admin-student-form-title').textContent = 'Enroll Student';
         document.getElementById('admin-student-submit-btn').innerHTML = '<i class="fa-solid fa-user-plus"></i> Enroll Student';
@@ -1492,45 +1499,45 @@ function adminAddStudent(e) {
             showToast(`Roll number ${rollNo} already taken in class ${classSection}!`);
             return;
         }
-        
+
         const newId = 's_' + Date.now();
         DB.students.push({ id: newId, rollNo, name, username, email, password, classSection, enrollmentStatus: 'Active', reAdmitDate: null });
         showToast(`Enrolled student: ${name}`);
     }
-    
+
     saveDB();
     document.getElementById('admin-add-student-form').reset();
     loadAdminStudents();
-   
+
 }
 
 function adminDeleteStudent(id) {
     const student = DB.students.find(s => s.id === id);
     if (!student) return;
-    
+
     if (confirm(`Are you sure you want to delete student ${student.name}?\n\nWARNING: This will clear all their attendance logs and grades!`)) {
         DB.students = DB.students.filter(s => s.id !== id);
         DB.attendance = DB.attendance.filter(r => r.studentId !== id);
         DB.grades = DB.grades.filter(g => g.studentId !== id);
         DB.disciplinaryActions = DB.disciplinaryActions.filter(a => a.studentId !== id);
-        
+
         saveDB();
         showToast('Student deleted (cleared records)');
         renderAdminStudentsTable();
-        
+
     }
 }
 
 function adminReAdmitStudent(id) {
     const student = DB.students.find(s => s.id === id);
     if (!student) return;
-    
+
     student.enrollmentStatus = 'Re-admitted';
     student.reAdmitDate = new Date().toISOString().split('T')[0];
-    
+
     // Clear old automated attendance warnings to let student start fresh
     DB.disciplinaryActions = DB.disciplinaryActions.filter(a => !(a.studentId === id && a.details.includes("Attendance Warning")));
-    
+
     DB.disciplinaryActions.push({
         id: 'ds_' + Date.now(),
         studentId: student.id,
@@ -1542,26 +1549,26 @@ function adminReAdmitStudent(id) {
         details: 'Student re-admitted after suspension. Attendance reset to today.',
         loggedBy: 'Administrator'
     });
-    
+
     saveDB();
     showToast(`Re-admitted student: ${student.name}`);
     evaluateAttendanceAndDisciplineWarnings(id);
     renderAdminStudentsTable();
     renderQuickAccessCredentials();
 
-// 3. SUBJECT MANAGEMENT
-function loadAdminSubjects() {
-    renderAdminSubjectsTable();
-}
-
-function renderAdminSubjectsTable() {
-    const tbody = document.getElementById('admin-subjects-table-body');
-    if (DB.subjects.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" class="text-center">No subjects registered.</td></tr>`;
-        return;
+    // 3. SUBJECT MANAGEMENT
+    function loadAdminSubjects() {
+        renderAdminSubjectsTable();
     }
 
-    tbody.innerHTML = DB.subjects.map(sub => `
+    function renderAdminSubjectsTable() {
+        const tbody = document.getElementById('admin-subjects-table-body');
+        if (DB.subjects.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3" class="text-center">No subjects registered.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = DB.subjects.map(sub => `
         <tr>
             <td><strong>${sub}</strong></td>
             <td>Compulsory Core Standard</td>
@@ -1572,59 +1579,59 @@ function renderAdminSubjectsTable() {
             </td>
         </tr>
     `).join('');
-}
-
-function adminAddSubject(e) {
-    e.preventDefault();
-    const name = document.getElementById('subject-name-input').value.trim();
-    
-    if (DB.subjects.some(s => s.toLowerCase() === name.toLowerCase())) {
-        showToast('Subject already exists!');
-        return;
     }
-    
-    DB.subjects.push(name);
-    saveDB();
-    showToast(`Created Subject: ${name}`);
-    
-    document.getElementById('admin-add-subject-form').reset();
-    loadAdminSubjects();
-}
 
-function adminDeleteSubject(name) {
-    if (confirm(`Are you sure you want to delete the subject "${name}"?\n\nWARNING: This will remove this subject from all teachers' rosters and delete all attendance/grades associated with this subject!`)) {
-        DB.subjects = DB.subjects.filter(s => s !== name);
-        
-        DB.teachers.forEach(t => {
-            if (t.subjects) {
-                t.subjects = t.subjects.filter(s => s !== name);
-            }
-        });
-        
-        DB.attendance = DB.attendance.filter(r => r.subject !== name);
-        DB.grades = DB.grades.filter(g => g.subject !== name);
-        
+    function adminAddSubject(e) {
+        e.preventDefault();
+        const name = document.getElementById('subject-name-input').value.trim();
+
+        if (DB.subjects.some(s => s.toLowerCase() === name.toLowerCase())) {
+            showToast('Subject already exists!');
+            return;
+        }
+
+        DB.subjects.push(name);
         saveDB();
-        showToast(`Deleted subject: ${name}`);
-        renderAdminSubjectsTable();
-    }
-}
+        showToast(`Created Subject: ${name}`);
 
-// 5. CLASS MANAGEMENT
-function loadAdminClasses() {
-    renderAdminClassesTable();
-}
-
-function renderAdminClassesTable() {
-    const tbody = document.getElementById('admin-classes-table-body');
-    if (DB.classes.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" class="text-center">No class sections registered.</td></tr>`;
-        return;
+        document.getElementById('admin-add-subject-form').reset();
+        loadAdminSubjects();
     }
 
-    tbody.innerHTML = DB.classes.map(className => {
-        const studentCount = DB.students.filter(s => s.classSection === className).length;
-        return `
+    function adminDeleteSubject(name) {
+        if (confirm(`Are you sure you want to delete the subject "${name}"?\n\nWARNING: This will remove this subject from all teachers' rosters and delete all attendance/grades associated with this subject!`)) {
+            DB.subjects = DB.subjects.filter(s => s !== name);
+
+            DB.teachers.forEach(t => {
+                if (t.subjects) {
+                    t.subjects = t.subjects.filter(s => s !== name);
+                }
+            });
+
+            DB.attendance = DB.attendance.filter(r => r.subject !== name);
+            DB.grades = DB.grades.filter(g => g.subject !== name);
+
+            saveDB();
+            showToast(`Deleted subject: ${name}`);
+            renderAdminSubjectsTable();
+        }
+    }
+
+    // 5. CLASS MANAGEMENT
+    function loadAdminClasses() {
+        renderAdminClassesTable();
+    }
+
+    function renderAdminClassesTable() {
+        const tbody = document.getElementById('admin-classes-table-body');
+        if (DB.classes.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3" class="text-center">No class sections registered.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = DB.classes.map(className => {
+            const studentCount = DB.students.filter(s => s.classSection === className).length;
+            return `
             <tr>
                 <td><strong>${className}</strong></td>
                 <td><span class="badge badge-primary">${studentCount} Students</span></td>
@@ -1640,124 +1647,124 @@ function renderAdminClassesTable() {
                 </td>
             </tr>
         `;
-    }).join('');
-}
+        }).join('');
+    }
 
-function adminAddClass(e) {
-    e.preventDefault();
-    const name = document.getElementById('class-name-input').value.trim();
-    
-    if (!name) return;
+    function adminAddClass(e) {
+        e.preventDefault();
+        const name = document.getElementById('class-name-input').value.trim();
 
-    if (editingClassOldName) {
-        if (name.toLowerCase() !== editingClassOldName.toLowerCase() && DB.classes.some(c => c.toLowerCase() === name.toLowerCase())) {
-            showToast('Class already exists!');
-            return;
+        if (!name) return;
+
+        if (editingClassOldName) {
+            if (name.toLowerCase() !== editingClassOldName.toLowerCase() && DB.classes.some(c => c.toLowerCase() === name.toLowerCase())) {
+                showToast('Class already exists!');
+                return;
+            }
+
+            const index = DB.classes.indexOf(editingClassOldName);
+            if (index !== -1) {
+                DB.classes[index] = name;
+
+                // Cascade updates to keep database integral
+                DB.students.forEach(s => {
+                    if (s.classSection === editingClassOldName) s.classSection = name;
+                });
+                DB.teachers.forEach(t => {
+                    if (t.classes) {
+                        t.classes = t.classes.map(c => c === editingClassOldName ? name : c);
+                    }
+                });
+                DB.attendance.forEach(r => {
+                    if (r.classSection === editingClassOldName) r.classSection = name;
+                });
+                DB.grades.forEach(g => {
+                    if (g.classSection === editingClassOldName) g.classSection = name;
+                });
+                DB.disciplinaryActions.forEach(a => {
+                    if (a.classSection === editingClassOldName) a.classSection = name;
+                });
+
+                showToast(`Updated class: ${editingClassOldName} to ${name}`);
+            }
+
+            editingClassOldName = null;
+            document.getElementById('admin-class-form-title').textContent = 'Add New Class';
+            document.getElementById('admin-class-submit-btn').innerHTML = '<i class="fa-solid fa-circle-plus"></i> Create Class';
+            document.getElementById('admin-class-cancel-btn').classList.add('hidden');
+        } else {
+            if (DB.classes.some(c => c.toLowerCase() === name.toLowerCase())) {
+                showToast('Class already exists!');
+                return;
+            }
+
+            DB.classes.push(name);
+            showToast(`Created Class: ${name}`);
         }
 
-        const index = DB.classes.indexOf(editingClassOldName);
-        if (index !== -1) {
-            DB.classes[index] = name;
+        saveDB();
+        document.getElementById('admin-add-class-form').reset();
+        loadAdminClasses();
+    }
 
-            // Cascade updates to keep database integral
-            DB.students.forEach(s => {
-                if (s.classSection === editingClassOldName) s.classSection = name;
-            });
-            DB.teachers.forEach(t => {
-                if (t.classes) {
-                    t.classes = t.classes.map(c => c === editingClassOldName ? name : c);
-                }
-            });
-            DB.attendance.forEach(r => {
-                if (r.classSection === editingClassOldName) r.classSection = name;
-            });
-            DB.grades.forEach(g => {
-                if (g.classSection === editingClassOldName) g.classSection = name;
-            });
-            DB.disciplinaryActions.forEach(a => {
-                if (a.classSection === editingClassOldName) a.classSection = name;
-            });
+    function adminEditClassClick(className) {
+        editingClassOldName = className;
+        document.getElementById('class-name-input').value = className;
 
-            showToast(`Updated class: ${editingClassOldName} to ${name}`);
-        }
+        document.getElementById('admin-class-form-title').textContent = 'Edit Class Section';
+        document.getElementById('admin-class-submit-btn').innerHTML = '<i class="fa-solid fa-circle-check"></i> Update Class';
+        document.getElementById('admin-class-cancel-btn').classList.remove('hidden');
+    }
 
+    function cancelClassEdit() {
         editingClassOldName = null;
+        document.getElementById('admin-add-class-form').reset();
         document.getElementById('admin-class-form-title').textContent = 'Add New Class';
         document.getElementById('admin-class-submit-btn').innerHTML = '<i class="fa-solid fa-circle-plus"></i> Create Class';
         document.getElementById('admin-class-cancel-btn').classList.add('hidden');
-    } else {
-        if (DB.classes.some(c => c.toLowerCase() === name.toLowerCase())) {
-            showToast('Class already exists!');
+    }
+
+    function adminDeleteClass(className) {
+        if (confirm(`Are you sure you want to delete the class "${className}"?\n\nWARNING: This will delete ALL students enrolled in this class and their academic registers (attendance, grades, and discipline history) from the portal!`)) {
+            DB.classes = DB.classes.filter(c => c !== className);
+
+            DB.students = DB.students.filter(s => s.classSection !== className);
+            DB.attendance = DB.attendance.filter(r => r.classSection !== className);
+            DB.grades = DB.grades.filter(g => g.classSection !== className);
+            DB.disciplinaryActions = DB.disciplinaryActions.filter(a => a.classSection !== className);
+
+            DB.teachers.forEach(t => {
+                if (t.classes) {
+                    t.classes = t.classes.filter(c => c !== className);
+                }
+            });
+
+            saveDB();
+            showToast(`Class "${className}" deleted along with associated student data.`);
+            loadAdminClasses();
+        }
+    }
+
+    // 4. DISCIPLINARY LOG & QUERY ENGINE (ADMIN)
+    function loadAdminDisciplinary() {
+        const select = document.getElementById('disciplinary-student-select');
+        select.innerHTML = DB.students.map(s =>
+            `<option value="${s.id}">${s.name} (Roll ${s.rollNo} • ${s.classSection})</option>`
+        ).join('');
+
+        renderDisciplinaryTable();
+    }
+
+    function renderDisciplinaryTable(filteredList = null) {
+        const list = filteredList || DB.disciplinaryActions;
+        const tbody = document.getElementById('admin-disciplinary-table-body');
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center">No disciplinary records found.</td></tr>`;
             return;
         }
 
-        DB.classes.push(name);
-        showToast(`Created Class: ${name}`);
-    }
-
-    saveDB();
-    document.getElementById('admin-add-class-form').reset();
-    loadAdminClasses();
-}
-
-function adminEditClassClick(className) {
-    editingClassOldName = className;
-    document.getElementById('class-name-input').value = className;
-
-    document.getElementById('admin-class-form-title').textContent = 'Edit Class Section';
-    document.getElementById('admin-class-submit-btn').innerHTML = '<i class="fa-solid fa-circle-check"></i> Update Class';
-    document.getElementById('admin-class-cancel-btn').classList.remove('hidden');
-}
-
-function cancelClassEdit() {
-    editingClassOldName = null;
-    document.getElementById('admin-add-class-form').reset();
-    document.getElementById('admin-class-form-title').textContent = 'Add New Class';
-    document.getElementById('admin-class-submit-btn').innerHTML = '<i class="fa-solid fa-circle-plus"></i> Create Class';
-    document.getElementById('admin-class-cancel-btn').classList.add('hidden');
-}
-
-function adminDeleteClass(className) {
-    if (confirm(`Are you sure you want to delete the class "${className}"?\n\nWARNING: This will delete ALL students enrolled in this class and their academic registers (attendance, grades, and discipline history) from the portal!`)) {
-        DB.classes = DB.classes.filter(c => c !== className);
-
-        DB.students = DB.students.filter(s => s.classSection !== className);
-        DB.attendance = DB.attendance.filter(r => r.classSection !== className);
-        DB.grades = DB.grades.filter(g => g.classSection !== className);
-        DB.disciplinaryActions = DB.disciplinaryActions.filter(a => a.classSection !== className);
-
-        DB.teachers.forEach(t => {
-            if (t.classes) {
-                t.classes = t.classes.filter(c => c !== className);
-            }
-        });
-
-        saveDB();
-        showToast(`Class "${className}" deleted along with associated student data.`);
-        loadAdminClasses();
-    }
-}
-
-// 4. DISCIPLINARY LOG & QUERY ENGINE (ADMIN)
-function loadAdminDisciplinary() {
-    const select = document.getElementById('disciplinary-student-select');
-    select.innerHTML = DB.students.map(s => 
-        `<option value="${s.id}">${s.name} (Roll ${s.rollNo} • ${s.classSection})</option>`
-    ).join('');
-    
-    renderDisciplinaryTable();
-}
-
-function renderDisciplinaryTable(filteredList = null) {
-    const list = filteredList || DB.disciplinaryActions;
-    const tbody = document.getElementById('admin-disciplinary-table-body');
-    
-    if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center">No disciplinary records found.</td></tr>`;
-        return;
-    }
-    
-    tbody.innerHTML = list.map(a => `
+        tbody.innerHTML = list.map(a => `
         <tr>
             <td>${a.rollNo}</td>
             <td><strong>${a.studentName}</strong></td>
@@ -1771,104 +1778,104 @@ function renderDisciplinaryTable(filteredList = null) {
             </td>
         </tr>
     `).join('');
-}
-
-function filterDisciplinaryTable(query) {
-    const cleanQuery = query.toLowerCase().trim();
-    if (!cleanQuery) {
-        renderDisciplinaryTable();
-        return;
     }
-    
-    const filtered = DB.disciplinaryActions.filter(a => 
-        a.studentName.toLowerCase().includes(cleanQuery) || 
-        a.rollNo.includes(cleanQuery) || 
-        a.actionType.toLowerCase().includes(cleanQuery)
-    );
-    
-    renderDisciplinaryTable(filtered);
-}
 
-function adminAddDisciplinaryAction(e) {
-    e.preventDefault();
-    
-    const studentId = document.getElementById('disciplinary-student-select').value;
-    const actionType = document.getElementById('disciplinary-action-type').value;
-    const date = document.getElementById('disciplinary-date').value;
-    const details = document.getElementById('disciplinary-details').value.trim();
-    
-    const student = DB.students.find(s => s.id === studentId);
-    if (!student) return;
-    
-    const newAction = {
-        id: 'ds_' + Date.now(),
-        studentId,
-        rollNo: student.rollNo,
-        studentName: student.name,
-        classSection: student.classSection,
-        actionType,
-        date,
-        details,
-        loggedBy: 'Administrator'
-    };
-    
-    DB.disciplinaryActions.push(newAction);
-    
-    if (actionType === 'Suspension') {
-        student.enrollmentStatus = 'Struck Off';
+    function filterDisciplinaryTable(query) {
+        const cleanQuery = query.toLowerCase().trim();
+        if (!cleanQuery) {
+            renderDisciplinaryTable();
+            return;
+        }
+
+        const filtered = DB.disciplinaryActions.filter(a =>
+            a.studentName.toLowerCase().includes(cleanQuery) ||
+            a.rollNo.includes(cleanQuery) ||
+            a.actionType.toLowerCase().includes(cleanQuery)
+        );
+
+        renderDisciplinaryTable(filtered);
     }
-    
-    saveDB();
-    showToast(`Disciplinary action logged for ${student.name}`);
-    evaluateAttendanceAndDisciplineWarnings(studentId);
-    
-    document.getElementById('admin-disciplinary-form').reset();
-    document.getElementById('disciplinary-date').valueAsDate = new Date();
-    loadAdminDisciplinary();
-}
 
-function adminDeleteDisciplinaryAction(id) {
-    if (confirm('Are you sure you want to remove this disciplinary record?')) {
-        DB.disciplinaryActions = DB.disciplinaryActions.filter(a => a.id !== id);
+    function adminAddDisciplinaryAction(e) {
+        e.preventDefault();
+
+        const studentId = document.getElementById('disciplinary-student-select').value;
+        const actionType = document.getElementById('disciplinary-action-type').value;
+        const date = document.getElementById('disciplinary-date').value;
+        const details = document.getElementById('disciplinary-details').value.trim();
+
+        const student = DB.students.find(s => s.id === studentId);
+        if (!student) return;
+
+        const newAction = {
+            id: 'ds_' + Date.now(),
+            studentId,
+            rollNo: student.rollNo,
+            studentName: student.name,
+            classSection: student.classSection,
+            actionType,
+            date,
+            details,
+            loggedBy: 'Administrator'
+        };
+
+        DB.disciplinaryActions.push(newAction);
+
+        if (actionType === 'Suspension') {
+            student.enrollmentStatus = 'Struck Off';
+        }
+
         saveDB();
-        showToast('Conduct record removed');
-        document.getElementById('disciplinary-query-input').value = '';
-        renderDisciplinaryTable();
-    }
-}
+        showToast(`Disciplinary action logged for ${student.name}`);
+        evaluateAttendanceAndDisciplineWarnings(studentId);
 
-// ==========================================
-// TEACHER DISCIPLINARY LOGIC
-// ==========================================
-function loadTeacherDisciplinary() {
-    const tClasses = currentUser.classes || [];
-    const scopedStudents = DB.students.filter(s => tClasses.includes(s.classSection));
-    
-    const select = document.getElementById('teacher-disciplinary-student-select');
-    select.innerHTML = scopedStudents.map(s => 
-        `<option value="${s.id}">${s.name} (Roll ${s.rollNo} • ${s.classSection})</option>`
-    ).join('');
-    
-    renderTeacherDisciplinaryTable();
-}
-
-function renderTeacherDisciplinaryTable() {
-    const tClasses = currentUser.classes || [];
-    const scopedActions = DB.disciplinaryActions.filter(a => tClasses.includes(a.classSection));
-    const tbody = document.getElementById('teacher-disciplinary-table-body');
-    
-    if (scopedActions.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center">No disciplinary records found for your classes.</td></tr>`;
-        return;
+        document.getElementById('admin-disciplinary-form').reset();
+        document.getElementById('disciplinary-date').valueAsDate = new Date();
+        loadAdminDisciplinary();
     }
-    
-    tbody.innerHTML = scopedActions.map(a => {
-        const canDelete = a.loggedBy === currentUser.name;
-        const actionBtn = canDelete 
-            ? `<button class="btn-danger-sm" onclick="teacherDeleteDisciplinaryAction('${a.id}')"><i class="fa-solid fa-trash-can"></i> Remove</button>` 
-            : `<span class="text-muted" style="font-size:0.75rem;"><i class="fa-solid fa-lock"></i> Locked</span>`;
-            
-        return `
+
+    function adminDeleteDisciplinaryAction(id) {
+        if (confirm('Are you sure you want to remove this disciplinary record?')) {
+            DB.disciplinaryActions = DB.disciplinaryActions.filter(a => a.id !== id);
+            saveDB();
+            showToast('Conduct record removed');
+            document.getElementById('disciplinary-query-input').value = '';
+            renderDisciplinaryTable();
+        }
+    }
+
+    // ==========================================
+    // TEACHER DISCIPLINARY LOGIC
+    // ==========================================
+    function loadTeacherDisciplinary() {
+        const tClasses = currentUser.classes || [];
+        const scopedStudents = DB.students.filter(s => tClasses.includes(s.classSection));
+
+        const select = document.getElementById('teacher-disciplinary-student-select');
+        select.innerHTML = scopedStudents.map(s =>
+            `<option value="${s.id}">${s.name} (Roll ${s.rollNo} • ${s.classSection})</option>`
+        ).join('');
+
+        renderTeacherDisciplinaryTable();
+    }
+
+    function renderTeacherDisciplinaryTable() {
+        const tClasses = currentUser.classes || [];
+        const scopedActions = DB.disciplinaryActions.filter(a => tClasses.includes(a.classSection));
+        const tbody = document.getElementById('teacher-disciplinary-table-body');
+
+        if (scopedActions.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center">No disciplinary records found for your classes.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = scopedActions.map(a => {
+            const canDelete = a.loggedBy === currentUser.name;
+            const actionBtn = canDelete
+                ? `<button class="btn-danger-sm" onclick="teacherDeleteDisciplinaryAction('${a.id}')"><i class="fa-solid fa-trash-can"></i> Remove</button>`
+                : `<span class="text-muted" style="font-size:0.75rem;"><i class="fa-solid fa-lock"></i> Locked</span>`;
+
+            return `
             <tr>
                 <td>${a.rollNo}</td>
                 <td><strong>${a.studentName}</strong></td>
@@ -1879,350 +1886,350 @@ function renderTeacherDisciplinaryTable() {
                 <td>${actionBtn}</td>
             </tr>
         `;
-    }).join('');
-}
-
-function teacherAddDisciplinaryAction(e) {
-    e.preventDefault();
-    
-    const studentId = document.getElementById('teacher-disciplinary-student-select').value;
-    const actionType = document.getElementById('teacher-disciplinary-action-type').value;
-    const date = document.getElementById('teacher-disciplinary-date').value;
-    const details = document.getElementById('teacher-disciplinary-details').value.trim();
-    
-    const student = DB.students.find(s => s.id === studentId);
-    if (!student) return;
-    
-    const newAction = {
-        id: 'ds_' + Date.now(),
-        studentId,
-        rollNo: student.rollNo,
-        studentName: student.name,
-        classSection: student.classSection,
-        actionType,
-        date,
-        details,
-        loggedBy: currentUser.name
-    };
-    
-    DB.disciplinaryActions.push(newAction);
-    
-    if (actionType === 'Suspension') {
-        student.enrollmentStatus = 'Struck Off';
+        }).join('');
     }
-    
-    saveDB();
-    showToast(`Logged conduct action for ${student.name}`);
-    evaluateAttendanceAndDisciplineWarnings(studentId);
-    
-    document.getElementById('teacher-disciplinary-form').reset();
-    document.getElementById('teacher-disciplinary-date').valueAsDate = new Date();
-    loadTeacherDisciplinary();
-}
 
-function teacherDeleteDisciplinaryAction(id) {
-    const action = DB.disciplinaryActions.find(a => a.id === id);
-    if (!action) return;
-    
-    if (action.loggedBy !== currentUser.name) {
-        showToast('Unauthorized: You can only remove actions logged by yourself!');
-        return;
-    }
-    
-    if (confirm('Are you sure you want to remove this conduct log?')) {
-        DB.disciplinaryActions = DB.disciplinaryActions.filter(a => a.id !== id);
+    function teacherAddDisciplinaryAction(e) {
+        e.preventDefault();
+
+        const studentId = document.getElementById('teacher-disciplinary-student-select').value;
+        const actionType = document.getElementById('teacher-disciplinary-action-type').value;
+        const date = document.getElementById('teacher-disciplinary-date').value;
+        const details = document.getElementById('teacher-disciplinary-details').value.trim();
+
+        const student = DB.students.find(s => s.id === studentId);
+        if (!student) return;
+
+        const newAction = {
+            id: 'ds_' + Date.now(),
+            studentId,
+            rollNo: student.rollNo,
+            studentName: student.name,
+            classSection: student.classSection,
+            actionType,
+            date,
+            details,
+            loggedBy: currentUser.name
+        };
+
+        DB.disciplinaryActions.push(newAction);
+
+        if (actionType === 'Suspension') {
+            student.enrollmentStatus = 'Struck Off';
+        }
+
         saveDB();
-        showToast('Conduct log removed successfully');
-        renderTeacherDisciplinaryTable();
+        showToast(`Logged conduct action for ${student.name}`);
+        evaluateAttendanceAndDisciplineWarnings(studentId);
+
+        document.getElementById('teacher-disciplinary-form').reset();
+        document.getElementById('teacher-disciplinary-date').valueAsDate = new Date();
+        loadTeacherDisciplinary();
     }
-}
 
+    function teacherDeleteDisciplinaryAction(id) {
+        const action = DB.disciplinaryActions.find(a => a.id === id);
+        if (!action) return;
 
-// ==========================================
-// SYSTEM UTILITIES (THEME, TOAST, FORMATTING)
-// ==========================================
+        if (action.loggedBy !== currentUser.name) {
+            showToast('Unauthorized: You can only remove actions logged by yourself!');
+            return;
+        }
 
-function toggleTheme() {
-    const html = document.documentElement;
-    const currentTheme = html.getAttribute('data-theme');
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    
-    html.setAttribute('data-theme', newTheme);
-    
-    const themeIcon = document.getElementById('theme-icon');
-    const mobileThemeIcon = document.getElementById('mobile-theme-icon');
-    const themeText = document.getElementById('theme-text');
-    
-    if (newTheme === 'dark') {
-        themeIcon.className = 'fa-solid fa-moon';
-        mobileThemeIcon.className = 'fa-solid fa-moon';
-        themeText.textContent = 'Dark Mode';
-    } else {
-        themeIcon.className = 'fa-solid fa-sun';
-        mobileThemeIcon.className = 'fa-solid fa-sun';
-        themeText.textContent = 'Light Mode';
-    }
-    
-    if (currentUser) {
-        if (currentUser.role === 'student' && activeChart1) {
-            renderStudentTrendChart();
-        } else if (currentUser.role === 'teacher' && activeChart2) {
-            renderTeacherSubjectChart();
+        if (confirm('Are you sure you want to remove this conduct log?')) {
+            DB.disciplinaryActions = DB.disciplinaryActions.filter(a => a.id !== id);
+            saveDB();
+            showToast('Conduct log removed successfully');
+            renderTeacherDisciplinaryTable();
         }
     }
-    
-    showToast(`Switched to ${newTheme === 'dark' ? 'Dark' : 'Light'} Mode`);
-}
 
-function showToast(msg) {
-    const toast = document.getElementById('toast');
-    const msgEl = document.getElementById('toast-message');
-    if (!toast || !msgEl) return;
-    
-    msgEl.textContent = msg;
-    toast.classList.add('show');
-    
-    setTimeout(() => {
-        toast.classList.remove('show');
-    }, 3000);
-}
 
-// Formatting helpers
-function formatDate(dateStr) {
-    if (!dateStr) return '';
-    const options = { year: 'numeric', month: 'short', day: 'numeric' };
-    return new Date(dateStr).toLocaleDateString('en-US', options);
-}
+    // ==========================================
+    // SYSTEM UTILITIES (THEME, TOAST, FORMATTING)
+    // ==========================================
 
-// ==========================================
-// AUTO WARNING & STRUCK-OFF ESCALATION
-// ==========================================
-function evaluateAttendanceAndDisciplineWarnings(studentId) {
-    const student = DB.students.find(s => s.id === studentId);
-    if (!student || student.enrollmentStatus === 'Struck Off') return;
+    function toggleTheme() {
+        const html = document.documentElement;
+        const currentTheme = html.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
 
-    // 1. Calculate overall attendance percentage
-    const attStats = calculateStudentAttendance(studentId);
-    const overallPercent = attStats.overall;
+        html.setAttribute('data-theme', newTheme);
 
-    // Fetch the student's attendance records to count total lectures
-    let records = DB.attendance.filter(r => r.studentId === studentId);
-    if (student.reAdmitDate) {
-        records = records.filter(r => new Date(r.date) >= new Date(student.reAdmitDate));
+        const themeIcon = document.getElementById('theme-icon');
+        const mobileThemeIcon = document.getElementById('mobile-theme-icon');
+        const themeText = document.getElementById('theme-text');
+
+        if (newTheme === 'dark') {
+            themeIcon.className = 'fa-solid fa-moon';
+            mobileThemeIcon.className = 'fa-solid fa-moon';
+            themeText.textContent = 'Dark Mode';
+        } else {
+            themeIcon.className = 'fa-solid fa-sun';
+            mobileThemeIcon.className = 'fa-solid fa-sun';
+            themeText.textContent = 'Light Mode';
+        }
+
+        if (currentUser) {
+            if (currentUser.role === 'student' && activeChart1) {
+                renderStudentTrendChart();
+            } else if (currentUser.role === 'teacher' && activeChart2) {
+                renderTeacherSubjectChart();
+            }
+        }
+
+        showToast(`Switched to ${newTheme === 'dark' ? 'Dark' : 'Light'} Mode`);
     }
-    const lectureCount = records.length;
 
-    // Only issue attendance warnings if the student has had at least 5 lectures
-    if (lectureCount >= 5) {
-        // Warning 4: below 60% (Struck Off)
-        if (overallPercent < 60) {
-            const hasWarning = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("4th Attendance Warning"));
-            if (!hasWarning) {
-                student.enrollmentStatus = 'Struck Off';
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const msgEl = document.getElementById('toast-message');
+        if (!toast || !msgEl) return;
+
+        msgEl.textContent = msg;
+        toast.classList.add('show');
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+
+    // Formatting helpers
+    function formatDate(dateStr) {
+        if (!dateStr) return '';
+        const options = { year: 'numeric', month: 'short', day: 'numeric' };
+        return new Date(dateStr).toLocaleDateString('en-US', options);
+    }
+
+    // ==========================================
+    // AUTO WARNING & STRUCK-OFF ESCALATION
+    // ==========================================
+    function evaluateAttendanceAndDisciplineWarnings(studentId) {
+        const student = DB.students.find(s => s.id === studentId);
+        if (!student || student.enrollmentStatus === 'Struck Off') return;
+
+        // 1. Calculate overall attendance percentage
+        const attStats = calculateStudentAttendance(studentId);
+        const overallPercent = attStats.overall;
+
+        // Fetch the student's attendance records to count total lectures
+        let records = DB.attendance.filter(r => r.studentId === studentId);
+        if (student.reAdmitDate) {
+            records = records.filter(r => new Date(r.date) >= new Date(student.reAdmitDate));
+        }
+        const lectureCount = records.length;
+
+        // Only issue attendance warnings if the student has had at least 5 lectures
+        if (lectureCount >= 5) {
+            // Warning 4: below 60% (Struck Off)
+            if (overallPercent < 60) {
+                const hasWarning = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("4th Attendance Warning"));
+                if (!hasWarning) {
+                    student.enrollmentStatus = 'Struck Off';
+                    DB.disciplinaryActions.push({
+                        id: 'auto_att_w4_' + Date.now(),
+                        studentId: student.id,
+                        rollNo: student.rollNo,
+                        studentName: student.name,
+                        classSection: student.classSection,
+                        actionType: 'Suspension',
+                        date: new Date().toISOString().split('T')[0],
+                        details: `4th Attendance Warning: Overall attendance below 60% (${overallPercent}%). Automatically Struck Off.`,
+                        loggedBy: 'System Engine'
+                    });
+                }
+            }
+            // Warning 3: below 65%
+            else if (overallPercent < 65) {
+                const hasWarning = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("3rd Attendance Warning"));
+                if (!hasWarning) {
+                    DB.disciplinaryActions.push({
+                        id: 'auto_att_w3_' + Date.now(),
+                        studentId: student.id,
+                        rollNo: student.rollNo,
+                        studentName: student.name,
+                        classSection: student.classSection,
+                        actionType: 'Warning',
+                        date: new Date().toISOString().split('T')[0],
+                        details: `3rd Attendance Warning: Overall attendance fell below 65% (${overallPercent}%).`,
+                        loggedBy: 'System Engine'
+                    });
+                }
+            }
+            // Warning 2: below 70%
+            else if (overallPercent < 70) {
+                const hasWarning = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("2nd Attendance Warning"));
+                if (!hasWarning) {
+                    DB.disciplinaryActions.push({
+                        id: 'auto_att_w2_' + Date.now(),
+                        studentId: student.id,
+                        rollNo: student.rollNo,
+                        studentName: student.name,
+                        classSection: student.classSection,
+                        actionType: 'Warning',
+                        date: new Date().toISOString().split('T')[0],
+                        details: `2nd Attendance Warning: Overall attendance fell below 70% (${overallPercent}%).`,
+                        loggedBy: 'System Engine'
+                    });
+                }
+            }
+            // Warning 1: below 75%
+            else if (overallPercent < 75) {
+                const hasWarning = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("1st Attendance Warning"));
+                if (!hasWarning) {
+                    DB.disciplinaryActions.push({
+                        id: 'auto_att_w1_' + Date.now(),
+                        studentId: student.id,
+                        rollNo: student.rollNo,
+                        studentName: student.name,
+                        classSection: student.classSection,
+                        actionType: 'Warning',
+                        date: new Date().toISOString().split('T')[0],
+                        details: `1st Attendance Warning: Overall attendance fell below 75% (${overallPercent}%).`,
+                        loggedBy: 'System Engine'
+                    });
+                }
+            }
+        }
+
+        // 2. Disciplinary Actions Check: Auto Struck Off on 4th Violation
+        const conductViolations = DB.disciplinaryActions.filter(a =>
+            a.studentId === studentId &&
+            a.actionType !== 'Suspension' &&
+            a.actionType !== 'Re-enrollment' &&
+            !a.details.includes("Attendance Warning")
+        );
+
+        if (conductViolations.length >= 4) {
+            student.enrollmentStatus = 'Struck Off';
+            const hasSuspension = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("accumulated 4 disciplinary violations"));
+            if (!hasSuspension) {
                 DB.disciplinaryActions.push({
-                    id: 'auto_att_w4_' + Date.now(),
+                    id: 'auto_disc_struck_' + Date.now(),
                     studentId: student.id,
                     rollNo: student.rollNo,
                     studentName: student.name,
                     classSection: student.classSection,
                     actionType: 'Suspension',
                     date: new Date().toISOString().split('T')[0],
-                    details: `4th Attendance Warning: Overall attendance below 60% (${overallPercent}%). Automatically Struck Off.`,
+                    details: `Struck Off the Rolls automatically: student accumulated 4 disciplinary violations.`,
                     loggedBy: 'System Engine'
                 });
             }
         }
-        // Warning 3: below 65%
-        else if (overallPercent < 65) {
-            const hasWarning = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("3rd Attendance Warning"));
-            if (!hasWarning) {
-                DB.disciplinaryActions.push({
-                    id: 'auto_att_w3_' + Date.now(),
-                    studentId: student.id,
-                    rollNo: student.rollNo,
-                    studentName: student.name,
-                    classSection: student.classSection,
-                    actionType: 'Warning',
-                    date: new Date().toISOString().split('T')[0],
-                    details: `3rd Attendance Warning: Overall attendance fell below 65% (${overallPercent}%).`,
-                    loggedBy: 'System Engine'
-                });
+
+        saveDB();
+    }
+
+    // ==========================================
+    // REPORTS GENERATOR LOGIC
+    // ==========================================
+    function loadReports() {
+        // Populate dropdown filters based on classes and subjects
+        const attClass = document.getElementById('report-att-class');
+        const attSubject = document.getElementById('report-att-subject');
+        const examClass = document.getElementById('report-exam-class');
+        const examSubject = document.getElementById('report-exam-subject');
+
+        let scopedClasses = DB.classes;
+        let scopedSubjects = DB.subjects;
+
+        if (currentUser.role === 'teacher') {
+            scopedClasses = currentUser.classes || [];
+            scopedSubjects = currentUser.subjects || [];
+        }
+
+        attClass.innerHTML = scopedClasses.map(c => `<option value="${c}">${c}</option>`).join('');
+        attSubject.innerHTML = scopedSubjects.map(s => `<option value="${s}">${s}</option>`).join('');
+        examClass.innerHTML = scopedClasses.map(c => `<option value="${c}">${c}</option>`).join('');
+        examSubject.innerHTML = `<option value="all">All Subjects Average</option>` + scopedSubjects.map(s => `<option value="${s}">${s}</option>`).join('');
+
+        switchReportTab(activeReportTab);
+    }
+
+    function switchReportTab(tab) {
+        activeReportTab = tab;
+        document.getElementById('tab-report-attendance').classList.toggle('active', tab === 'attendance');
+        document.getElementById('tab-report-exams').classList.toggle('active', tab === 'exams');
+
+        document.getElementById('report-sec-attendance').classList.toggle('hidden', tab !== 'attendance');
+        document.getElementById('report-sec-exams').classList.toggle('hidden', tab !== 'exams');
+
+        if (tab === 'attendance') {
+            runAttendanceReport();
+        } else {
+            runExamMasterReport();
+        }
+    }
+
+    function runAttendanceReport() {
+        const className = document.getElementById('report-att-class').value;
+        const subjectName = document.getElementById('report-att-subject').value;
+        const timeframe = document.getElementById('report-att-time').value;
+
+        if (!className || !subjectName) return;
+
+        const classStudents = DB.students.filter(s => s.classSection === className);
+        const tbody = document.getElementById('report-attendance-table-body');
+
+        if (classStudents.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center">No students enrolled in class ${className}.</td></tr>`;
+            document.getElementById('report-att-average-badge').textContent = `Class Average: 0%`;
+            return;
+        }
+
+        // Filter attendance records by dates
+        let boundaryStr = '';
+        if (timeframe === 'weekly') {
+            const boundaryDate = new Date();
+            boundaryDate.setDate(boundaryDate.getDate() - 7);
+            boundaryStr = boundaryDate.toISOString().split('T')[0];
+        } else if (timeframe === 'monthly') {
+            const boundaryDate = new Date();
+            boundaryDate.setDate(boundaryDate.getDate() - 30);
+            boundaryStr = boundaryDate.toISOString().split('T')[0];
+        }
+
+        let totalClassPercentageSum = 0;
+        let studentCountWithAttendance = 0;
+
+        const studentRows = classStudents.map(student => {
+            let studentRecords = DB.attendance.filter(r => r.studentId === student.id && r.subject === subjectName);
+            if (student.reAdmitDate) {
+                studentRecords = studentRecords.filter(r => new Date(r.date) >= new Date(student.reAdmitDate));
             }
-        }
-        // Warning 2: below 70%
-        else if (overallPercent < 70) {
-            const hasWarning = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("2nd Attendance Warning"));
-            if (!hasWarning) {
-                DB.disciplinaryActions.push({
-                    id: 'auto_att_w2_' + Date.now(),
-                    studentId: student.id,
-                    rollNo: student.rollNo,
-                    studentName: student.name,
-                    classSection: student.classSection,
-                    actionType: 'Warning',
-                    date: new Date().toISOString().split('T')[0],
-                    details: `2nd Attendance Warning: Overall attendance fell below 70% (${overallPercent}%).`,
-                    loggedBy: 'System Engine'
-                });
+            if (boundaryStr) {
+                studentRecords = studentRecords.filter(r => r.date >= boundaryStr);
             }
-        }
-        // Warning 1: below 75%
-        else if (overallPercent < 75) {
-            const hasWarning = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("1st Attendance Warning"));
-            if (!hasWarning) {
-                DB.disciplinaryActions.push({
-                    id: 'auto_att_w1_' + Date.now(),
-                    studentId: student.id,
-                    rollNo: student.rollNo,
-                    studentName: student.name,
-                    classSection: student.classSection,
-                    actionType: 'Warning',
-                    date: new Date().toISOString().split('T')[0],
-                    details: `1st Attendance Warning: Overall attendance fell below 75% (${overallPercent}%).`,
-                    loggedBy: 'System Engine'
-                });
+
+            const totalLectures = studentRecords.length;
+            const presentCount = studentRecords.filter(r => r.status === 'Present').length;
+            const percent = totalLectures > 0 ? Math.round((presentCount / totalLectures) * 100) : 0;
+
+            if (totalLectures > 0) {
+                totalClassPercentageSum += percent;
+                studentCountWithAttendance++;
             }
-        }
-    }
 
-    // 2. Disciplinary Actions Check: Auto Struck Off on 4th Violation
-    const conductViolations = DB.disciplinaryActions.filter(a => 
-        a.studentId === studentId && 
-        a.actionType !== 'Suspension' && 
-        a.actionType !== 'Re-enrollment' &&
-        !a.details.includes("Attendance Warning")
-    );
-    
-    if (conductViolations.length >= 4) {
-        student.enrollmentStatus = 'Struck Off';
-        const hasSuspension = DB.disciplinaryActions.some(a => a.studentId === studentId && a.details.includes("accumulated 4 disciplinary violations"));
-        if (!hasSuspension) {
-            DB.disciplinaryActions.push({
-                id: 'auto_disc_struck_' + Date.now(),
-                studentId: student.id,
-                rollNo: student.rollNo,
-                studentName: student.name,
-                classSection: student.classSection,
-                actionType: 'Suspension',
-                date: new Date().toISOString().split('T')[0],
-                details: `Struck Off the Rolls automatically: student accumulated 4 disciplinary violations.`,
-                loggedBy: 'System Engine'
-            });
-        }
-    }
+            return {
+                roll: student.rollNo,
+                name: student.name,
+                present: presentCount,
+                total: totalLectures,
+                percentage: percent,
+                status: student.enrollmentStatus
+            };
+        });
 
-    saveDB();
-}
+        const classAverage = studentCountWithAttendance > 0 ? Math.round(totalClassPercentageSum / studentCountWithAttendance) : 0;
+        const badge = document.getElementById('report-att-average-badge');
+        badge.textContent = `Class Average: ${classAverage}%`;
+        badge.className = `badge ${classAverage < 70 ? 'badge-danger' : 'badge-success'}`;
 
-// ==========================================
-// REPORTS GENERATOR LOGIC
-// ==========================================
-function loadReports() {
-    // Populate dropdown filters based on classes and subjects
-    const attClass = document.getElementById('report-att-class');
-    const attSubject = document.getElementById('report-att-subject');
-    const examClass = document.getElementById('report-exam-class');
-    const examSubject = document.getElementById('report-exam-subject');
-
-    let scopedClasses = DB.classes;
-    let scopedSubjects = DB.subjects;
-
-    if (currentUser.role === 'teacher') {
-        scopedClasses = currentUser.classes || [];
-        scopedSubjects = currentUser.subjects || [];
-    }
-
-    attClass.innerHTML = scopedClasses.map(c => `<option value="${c}">${c}</option>`).join('');
-    attSubject.innerHTML = scopedSubjects.map(s => `<option value="${s}">${s}</option>`).join('');
-    examClass.innerHTML = scopedClasses.map(c => `<option value="${c}">${c}</option>`).join('');
-    examSubject.innerHTML = `<option value="all">All Subjects Average</option>` + scopedSubjects.map(s => `<option value="${s}">${s}</option>`).join('');
-
-    switchReportTab(activeReportTab);
-}
-
-function switchReportTab(tab) {
-    activeReportTab = tab;
-    document.getElementById('tab-report-attendance').classList.toggle('active', tab === 'attendance');
-    document.getElementById('tab-report-exams').classList.toggle('active', tab === 'exams');
-
-    document.getElementById('report-sec-attendance').classList.toggle('hidden', tab !== 'attendance');
-    document.getElementById('report-sec-exams').classList.toggle('hidden', tab !== 'exams');
-
-    if (tab === 'attendance') {
-        runAttendanceReport();
-    } else {
-        runExamMasterReport();
-    }
-}
-
-function runAttendanceReport() {
-    const className = document.getElementById('report-att-class').value;
-    const subjectName = document.getElementById('report-att-subject').value;
-    const timeframe = document.getElementById('report-att-time').value;
-
-    if (!className || !subjectName) return;
-
-    const classStudents = DB.students.filter(s => s.classSection === className);
-    const tbody = document.getElementById('report-attendance-table-body');
-
-    if (classStudents.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center">No students enrolled in class ${className}.</td></tr>`;
-        document.getElementById('report-att-average-badge').textContent = `Class Average: 0%`;
-        return;
-    }
-
-    // Filter attendance records by dates
-    let boundaryStr = '';
-    if (timeframe === 'weekly') {
-        const boundaryDate = new Date();
-        boundaryDate.setDate(boundaryDate.getDate() - 7);
-        boundaryStr = boundaryDate.toISOString().split('T')[0];
-    } else if (timeframe === 'monthly') {
-        const boundaryDate = new Date();
-        boundaryDate.setDate(boundaryDate.getDate() - 30);
-        boundaryStr = boundaryDate.toISOString().split('T')[0];
-    }
-
-    let totalClassPercentageSum = 0;
-    let studentCountWithAttendance = 0;
-
-    const studentRows = classStudents.map(student => {
-        let studentRecords = DB.attendance.filter(r => r.studentId === student.id && r.subject === subjectName);
-        if (student.reAdmitDate) {
-            studentRecords = studentRecords.filter(r => new Date(r.date) >= new Date(student.reAdmitDate));
-        }
-        if (boundaryStr) {
-            studentRecords = studentRecords.filter(r => r.date >= boundaryStr);
-        }
-
-        const totalLectures = studentRecords.length;
-        const presentCount = studentRecords.filter(r => r.status === 'Present').length;
-        const percent = totalLectures > 0 ? Math.round((presentCount / totalLectures) * 100) : 0;
-
-        if (totalLectures > 0) {
-            totalClassPercentageSum += percent;
-            studentCountWithAttendance++;
-        }
-
-        return {
-            roll: student.rollNo,
-            name: student.name,
-            present: presentCount,
-            total: totalLectures,
-            percentage: percent,
-            status: student.enrollmentStatus
-        };
-    });
-
-    const classAverage = studentCountWithAttendance > 0 ? Math.round(totalClassPercentageSum / studentCountWithAttendance) : 0;
-    const badge = document.getElementById('report-att-average-badge');
-    badge.textContent = `Class Average: ${classAverage}%`;
-    badge.className = `badge ${classAverage < 70 ? 'badge-danger' : 'badge-success'}`;
-
-    tbody.innerHTML = studentRows.map(row => {
-        const rateColor = row.percentage < 60 ? 'red-text' : (row.percentage < 75 ? 'warning-text' : 'green-text');
-        const isStruck = row.status === 'Struck Off';
-        return `
+        tbody.innerHTML = studentRows.map(row => {
+            const rateColor = row.percentage < 60 ? 'red-text' : (row.percentage < 75 ? 'warning-text' : 'green-text');
+            const isStruck = row.status === 'Struck Off';
+            return `
             <tr class="${isStruck ? 'struck-off-row' : ''}">
                 <td><strong>${row.roll}</strong></td>
                 <td><strong>${row.name}</strong></td>
@@ -2241,20 +2248,20 @@ function runAttendanceReport() {
                 </td>
             </tr>
         `;
-    }).join('');
-}
+        }).join('');
+    }
 
-function runExamMasterReport() {
-    const className = document.getElementById('report-exam-class').value;
-    const subjectScope = document.getElementById('report-exam-subject').value;
+    function runExamMasterReport() {
+        const className = document.getElementById('report-exam-class').value;
+        const subjectScope = document.getElementById('report-exam-subject').value;
 
-    if (!className) return;
+        if (!className) return;
 
-    const classStudents = DB.students.filter(s => s.classSection === className);
-    const tbody = document.getElementById('report-exam-table-body');
-    const headerRow = document.getElementById('report-exam-header-row');
+        const classStudents = DB.students.filter(s => s.classSection === className);
+        const tbody = document.getElementById('report-exam-table-body');
+        const headerRow = document.getElementById('report-exam-header-row');
 
-    headerRow.innerHTML = `
+        headerRow.innerHTML = `
         <th>Roll No</th>
         <th>Student Name</th>
         <th>Weekly Tests Avg</th>
@@ -2265,38 +2272,38 @@ function runExamMasterReport() {
         <th>Action</th>
     `;
 
-    if (classStudents.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center">No students enrolled in class ${className}.</td></tr>`;
-        return;
-    }
-
-    tbody.innerHTML = classStudents.map(student => {
-        let grades = DB.grades.filter(g => g.studentId === student.id);
-        if (subjectScope !== 'all') {
-            grades = grades.filter(g => g.subject === subjectScope);
+        if (classStudents.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center">No students enrolled in class ${className}.</td></tr>`;
+            return;
         }
 
-        const filterGradesByType = (type) => grades.filter(g => g.examType === type);
+        tbody.innerHTML = classStudents.map(student => {
+            let grades = DB.grades.filter(g => g.studentId === student.id);
+            if (subjectScope !== 'all') {
+                grades = grades.filter(g => g.subject === subjectScope);
+            }
 
-        const calculateAvg = (gradeRecords) => {
-            if (gradeRecords.length === 0) return '-';
-            const sum = gradeRecords.reduce((acc, g) => acc + (g.marksObtained / g.maxMarks * 100), 0);
-            return Math.round(sum / gradeRecords.length) + '%';
-        };
+            const filterGradesByType = (type) => grades.filter(g => g.examType === type);
 
-        const weekly = calculateAvg(filterGradesByType('Weekly Test'));
-        const monthly = calculateAvg(filterGradesByType('Monthly Test'));
-        const sendup = calculateAvg(filterGradesByType('Sendup Exam'));
-        const preboard = calculateAvg(filterGradesByType('Preboard Exam'));
+            const calculateAvg = (gradeRecords) => {
+                if (gradeRecords.length === 0) return '-';
+                const sum = gradeRecords.reduce((acc, g) => acc + (g.marksObtained / g.maxMarks * 100), 0);
+                return Math.round(sum / gradeRecords.length) + '%';
+            };
 
-        // Calculate a composite sessional score
-        const scoreValues = [];
-        [weekly, monthly, sendup, preboard].forEach(score => {
-            if (score !== '-') scoreValues.push(parseInt(score));
-        });
-        const composite = scoreValues.length > 0 ? Math.round(scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length) + '%' : '-';
+            const weekly = calculateAvg(filterGradesByType('Weekly Test'));
+            const monthly = calculateAvg(filterGradesByType('Monthly Test'));
+            const sendup = calculateAvg(filterGradesByType('Sendup Exam'));
+            const preboard = calculateAvg(filterGradesByType('Preboard Exam'));
 
-        return `
+            // Calculate a composite sessional score
+            const scoreValues = [];
+            [weekly, monthly, sendup, preboard].forEach(score => {
+                if (score !== '-') scoreValues.push(parseInt(score));
+            });
+            const composite = scoreValues.length > 0 ? Math.round(scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length) + '%' : '-';
+
+            return `
             <tr class="${student.enrollmentStatus === 'Struck Off' ? 'struck-off-row' : ''}">
                 <td><strong>${student.rollNo}</strong></td>
                 <td><strong>${student.name}</strong></td>
@@ -2312,51 +2319,51 @@ function runExamMasterReport() {
                 </td>
             </tr>
         `;
-    }).join('');
-}
+        }).join('');
+    }
 
-function showIndividualReportCard(studentId) {
-    const student = DB.students.find(s => s.id === studentId);
-    if (!student) return;
+    function showIndividualReportCard(studentId) {
+        const student = DB.students.find(s => s.id === studentId);
+        if (!student) return;
 
-    const printArea = document.getElementById('report-card-print-area');
-    const activeSubjects = getStudentActiveSubjects(student);
-    const attendanceStats = calculateStudentAttendance(studentId);
+        const printArea = document.getElementById('report-card-print-area');
+        const activeSubjects = getStudentActiveSubjects(student);
+        const attendanceStats = calculateStudentAttendance(studentId);
 
-    // Compute subject grade rows
-    const subjectGradesRows = activeSubjects.map(sub => {
-        const studentGrades = DB.grades.filter(g => g.studentId === studentId && g.subject === sub);
-        
-        const getVal = (type) => {
-            const records = studentGrades.filter(g => g.examType === type);
-            if (records.length === 0) return '-';
-            const sum = records.reduce((acc, g) => acc + (g.marksObtained / g.maxMarks * 100), 0);
-            return Math.round(sum / records.length);
-        };
+        // Compute subject grade rows
+        const subjectGradesRows = activeSubjects.map(sub => {
+            const studentGrades = DB.grades.filter(g => g.studentId === studentId && g.subject === sub);
 
-        const w = getVal('Weekly Test');
-        const m = getVal('Monthly Test');
-        const s = getVal('Sendup Exam');
-        const p = getVal('Preboard Exam');
+            const getVal = (type) => {
+                const records = studentGrades.filter(g => g.examType === type);
+                if (records.length === 0) return '-';
+                const sum = records.reduce((acc, g) => acc + (g.marksObtained / g.maxMarks * 100), 0);
+                return Math.round(sum / records.length);
+            };
 
-        const scoreValues = [];
-        [w, m, s, p].forEach(val => {
-            if (val !== '-') scoreValues.push(val);
-        });
+            const w = getVal('Weekly Test');
+            const m = getVal('Monthly Test');
+            const s = getVal('Sendup Exam');
+            const p = getVal('Preboard Exam');
 
-        const overall = scoreValues.length > 0 ? Math.round(scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length) : 0;
-        
-        let letterGrade = 'F';
-        if (scoreValues.length === 0) letterGrade = '-';
-        else if (overall >= 90) letterGrade = 'A+';
-        else if (overall >= 80) letterGrade = 'A';
-        else if (overall >= 70) letterGrade = 'B';
-        else if (overall >= 60) letterGrade = 'C';
-        else if (overall >= 50) letterGrade = 'D';
+            const scoreValues = [];
+            [w, m, s, p].forEach(val => {
+                if (val !== '-') scoreValues.push(val);
+            });
 
-        const subAtt = attendanceStats.subjects[sub] || { percentage: 0 };
+            const overall = scoreValues.length > 0 ? Math.round(scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length) : 0;
 
-        return `
+            let letterGrade = 'F';
+            if (scoreValues.length === 0) letterGrade = '-';
+            else if (overall >= 90) letterGrade = 'A+';
+            else if (overall >= 80) letterGrade = 'A';
+            else if (overall >= 70) letterGrade = 'B';
+            else if (overall >= 60) letterGrade = 'C';
+            else if (overall >= 50) letterGrade = 'D';
+
+            const subAtt = attendanceStats.subjects[sub] || { percentage: 0 };
+
+            return `
             <tr>
                 <td><strong>${sub}</strong></td>
                 <td>${subAtt.percentage}%</td>
@@ -2368,25 +2375,25 @@ function showIndividualReportCard(studentId) {
                 <td><span class="badge ${overall >= 60 ? 'badge-success' : 'badge-danger'}">${letterGrade}</span></td>
             </tr>
         `;
-    }).join('');
+        }).join('');
 
-    // Overall metrics
-    const overallGrades = DB.grades.filter(g => g.studentId === studentId);
-    const sessionalGradeAvg = overallGrades.length > 0
-        ? Math.round(overallGrades.reduce((sum, g) => sum + (g.marksObtained / g.maxMarks * 100), 0) / overallGrades.length)
-        : 0;
+        // Overall metrics
+        const overallGrades = DB.grades.filter(g => g.studentId === studentId);
+        const sessionalGradeAvg = overallGrades.length > 0
+            ? Math.round(overallGrades.reduce((sum, g) => sum + (g.marksObtained / g.maxMarks * 100), 0) / overallGrades.length)
+            : 0;
 
-    let totalLetterGrade = 'F';
-    if (overallGrades.length === 0) totalLetterGrade = '-';
-    else if (sessionalGradeAvg >= 90) totalLetterGrade = 'A+';
-    else if (sessionalGradeAvg >= 80) totalLetterGrade = 'A';
-    else if (sessionalGradeAvg >= 70) totalLetterGrade = 'B';
-    else if (sessionalGradeAvg >= 60) totalLetterGrade = 'C';
-    else if (sessionalGradeAvg >= 50) totalLetterGrade = 'D';
+        let totalLetterGrade = 'F';
+        if (overallGrades.length === 0) totalLetterGrade = '-';
+        else if (sessionalGradeAvg >= 90) totalLetterGrade = 'A+';
+        else if (sessionalGradeAvg >= 80) totalLetterGrade = 'A';
+        else if (sessionalGradeAvg >= 70) totalLetterGrade = 'B';
+        else if (sessionalGradeAvg >= 60) totalLetterGrade = 'C';
+        else if (sessionalGradeAvg >= 50) totalLetterGrade = 'D';
 
-    const dCount = DB.disciplinaryActions.filter(a => a.studentId === studentId && !a.details.includes("Attendance Warning")).length;
+        const dCount = DB.disciplinaryActions.filter(a => a.studentId === studentId && !a.details.includes("Attendance Warning")).length;
 
-    printArea.innerHTML = `
+        printArea.innerHTML = `
         <div class="report-card-print">
             <div class="report-card-print-header">
                 <h2>APEX COLLEGE</h2>
@@ -2433,31 +2440,30 @@ function showIndividualReportCard(studentId) {
         </div>
     `;
 
-    toggleReportCardModal(true);
-}
+        toggleReportCardModal(true);
+    }
 
-function toggleReportCardModal(show) {
-    const modal = document.getElementById('report-card-modal');
-    modal.classList.toggle('hidden', !show);
-}
+    function toggleReportCardModal(show) {
+        const modal = document.getElementById('report-card-modal');
+        modal.classList.toggle('hidden', !show);
+    }
 
-function closeReportCardModal(e) {
-    toggleReportCardModal(false);
-}
+    function closeReportCardModal(e) {
+        toggleReportCardModal(false);
+    }
 
-function printReportCard() {
-    window.print();
+    function printReportCard() {
+        window.print();
+    }
 }
 
 
 async function loadStudents() {
     const response = await fetch(
-        "http://127.0.0.1:8000/students/"
+        "http://127.0.0.1:8000/api/students/"
     );
 
     const students = await response.json();
 
     console.log(students);
 }
-
-loadStudents();
